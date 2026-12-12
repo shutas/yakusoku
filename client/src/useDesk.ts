@@ -153,6 +153,7 @@ export function useDesk() {
     if (new Set(rooms).size !== rooms.length || rooms.some((number) => !available.has(number))) return;
 
     const changes = scenario.reservations.filter(({ guest, assigned_room }) => plan[guest] !== assigned_room).length;
+    if (changes === 0) return;
     const reservations = scenario.reservations.map((item) => ({ ...item, assigned_room: plan[item.guest] }));
     invalidate();
     setScenario({ ...scenario, reservations });

@@ -128,9 +128,11 @@ function Feasible({ result, scenario, compare, toggleCompare, apply, open }: {
         <button type="button" className="text-button compare-button" aria-pressed={compare} onClick={toggleCompare}>
           <GitCompareArrows size={17} /> {t('Preview on board', '客室一覧で確認')}
         </button>
-        <button type="button" className="button button-primary" onClick={apply}>
-          <Check size={17} /> {t('Apply plan', '配室案を適用')}
-        </button>
+        {changes > 0 && (
+          <button type="button" className="button button-primary" onClick={apply}>
+            <Check size={17} /> {t('Apply plan', '配室案を適用')}
+          </button>
+        )}
       </div>
     </>
   );
@@ -282,8 +284,8 @@ export function Decision(props: Props) {
     : '';
   const progress = stage === 'reading' ? t('Reading guest messages', '宿泊者のメッセージを分析中') : t('Checking room assignments', '配室を照合中');
   const appliedMessage = appliedChanges === null ? '' : t(
-    appliedChanges ? count(appliedChanges, 'room assignment') + ' updated.' : 'The room board already matched this plan.',
-    appliedChanges ? appliedChanges + '件の配室を更新しました。' : '客室一覧はこの配室案と一致しています。',
+    count(appliedChanges, 'room assignment') + ' updated.',
+    appliedChanges + '件の配室を更新しました。',
   );
   const announcement = stage ? progress : problem ? problemText(problem, language) : appliedChanges !== null
     ? t('Plan applied. ', '配室案を適用しました。') + appliedMessage : result?.status === 'feasible'

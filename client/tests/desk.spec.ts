@@ -119,6 +119,7 @@ test('room outage, guarantee edit, and verified reopening use the same baseline'
   await expect(decision.getByText('2 of 24 assignments keep every guarantee.')).toBeVisible();
   await expect(apologies).toHaveCount(0);
   await expect(decision.getByText('Room changes', { exact: true }).locator('..')).toHaveText('0Room changes');
+  await expect(decision.getByRole('button', { name: 'Apply plan' })).toHaveCount(0);
   await expect(decision.getByText('Guarantees kept', { exact: true }).locator('..')).toHaveText('3Guarantees kept');
   for (const route of ['Room 301 to 301', 'Room 302 to 302', 'Room 202 to 202']) {
     await expect(decision.locator('[aria-label="' + route + '"]')).toBeVisible();
