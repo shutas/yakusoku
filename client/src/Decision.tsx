@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import { count, featureLabel, ordered } from './copy';
 import { localized, problemText, questionText, useLanguage } from './language';
 import type { Language } from './language';
-import { bathroomLabel, isAssignable } from './RoomBoard';
+import { bathroomLabel } from './RoomBoard';
 import type { Analysis, Exclusion, Feature, Problem, Scenario, Stage } from './types';
 
 interface Props {
@@ -31,37 +31,6 @@ function Verdict({ tone, icon, label, title, children }: {
       <span className="verdict-icon">{icon}</span>
       <div className="verdict-text"><span className="verdict-label">{label}</span><h3>{title}</h3>{children}</div>
     </div>
-  );
-}
-
-function Ready({ scenario, open }: Pick<Props, 'scenario' | 'open'>) {
-  const { t, name } = useLanguage();
-  const occupants = new Set(scenario.reservations.map((item) => item.assigned_room));
-  const available = new Set(scenario.rooms.filter(isAssignable).map((room) => room.number));
-  const needsRoom = ordered(scenario.reservations.filter(({ assigned_room }) => assigned_room === null || !available.has(assigned_room)));
-  const empty = [...available].filter((room) => !occupants.has(room)).length;
-
-  return (
-    <>
-      <div className="ready-stats">
-        <div><strong>{needsRoom.length}</strong><span>{t(needsRoom.length === 1 ? 'Arrival needing a room' : 'Arrivals needing a room', '配室が必要な宿泊者')}</span></div>
-        <div><strong>{empty}</strong><span>{t(empty === 1 ? 'Empty room in service' : 'Empty rooms in service', '利用できる空室')}</span></div>
-      </div>
-      {needsRoom.length > 0 && (
-        <ul className="arrivals-needing-rooms" aria-label={t('Arrivals needing a room', '配室が必要な宿泊者')}>
-          {needsRoom.map(({ guest, assigned_room }) => (
-            <li key={guest}>
-              <button type="button" onClick={() => open(guest)}>
-                <span><strong>{name(guest)}</strong><small>{assigned_room === null ? t('No room assigned', '未配室')
-                  : t('Room ' + assigned_room + ' out of service', assigned_room + '号室は使用停止中')}</small></span>
-                <MessageSquareText size={16} />
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-      <p className="ready-note">{t('Check the booking messages against the current room board.', '予約メッセージを現在の客室一覧と照合します。')}</p>
-    </>
   );
 }
 
@@ -308,7 +277,7 @@ export function Decision(props: Props) {
         </button>
       </header>
       <div className="sr-only" role="status" aria-live="polite" aria-atomic="true">{announcement}</div>
-      <div className="decision-body" aria-busy={Boolean(stage)}>
+      <div className="decision-body" aria-busy={Boolean(stage)} hidden={!stage && !problem && !result && appliedChanges === null}>
         {stage ? (
           <Verdict tone="ready" icon={<LoaderCircle className="spin" size={23} />} label={t('Analysis in progress', '分析中')} title={progress}>
             <p>{stage === 'reading' ? t('Checking the correspondence for confirmed promises.', 'やり取りから確約した条件を探しています。')
@@ -334,7 +303,7 @@ export function Decision(props: Props) {
         ) : result?.status === 'blocked' ? (
           <Blocked key={result.revision} result={result} scenario={scenario} open={open} reopen={props.reopen}
             inspectedRoom={props.inspectedRoom} inspectRoom={props.inspectRoom} />
-        ) : result?.status === 'review' ? <Review result={result} open={open} /> : <Ready scenario={scenario} open={open} />}
+        ) : result?.status === 'review' && <Review result={result} open={open} />}
       </div>
     </section>
   );

@@ -34,7 +34,8 @@ test('room outage, guarantee edit, and verified reopening use the same baseline'
   await expect(logo).toHaveJSProperty('complete', true);
   expect(await logo.evaluate((mark) => (mark as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
   await expect(page.getByText(/Booking preview|Before check-in|Fictional property|Room reassignment preview/)).toHaveCount(0);
-  await expect(decision.getByRole('list', { name: 'Arrivals needing a room' })).toContainText('Room 301 out of service');
+  await expect(page.getByRole('button', { name: 'View Aya’s messages' })).toContainText('Room 301 out of service');
+  await expect(decision.locator('.decision-body')).toBeHidden();
   await expect(page.getByRole('combobox', { name: 'Assigned guest for room 102' })).toHaveValue('');
   const board = page.getByRole('region', { name: 'Room board' });
   await expect(board.locator('.floor-row')).toHaveCount(3);
@@ -154,7 +155,7 @@ test('clarification, keyboard evidence, and two resets', async ({ page }) => {
   await page.keyboard.press('Enter');
   await reset.click();
   await expect(page.getByRole('combobox', { name: 'Scenario' })).toHaveValue('01');
-  await expect(page.getByRole('list', { name: 'Arrivals needing a room' })).toContainText('Room 301 out of service');
+  await expect(page.getByRole('button', { name: 'View Aya’s messages' })).toContainText('Room 301 out of service');
   await expect(page.getByText('Not analyzed', { exact: true })).toHaveCount(3);
 });
 
@@ -180,7 +181,7 @@ test('the room board accepts manual changes and applies the current plan in one 
   await expect(assigned('301')).toHaveValue('');
   await expect(assigned('302')).toHaveValue('Aya');
   await expect(apply).toHaveCount(0);
-  await expect(decision.getByRole('list', { name: 'Arrivals needing a room' })).toContainText('BenNo room assigned');
+  await expect(page.getByRole('button', { name: 'View Ben’s messages' })).toContainText('No room assigned');
   await check.click();
   await expect(decision.getByRole('heading', { name: 'Valid room plan' })).toBeVisible();
   expect(checks[1]).toMatchObject({ scenario: { reservations: expect.arrayContaining([
@@ -222,7 +223,7 @@ test('reset and availability controls supersede a delayed response', async ({ pa
   release();
   await finished;
   await expect(room).not.toBeChecked();
-  await expect(page.getByRole('list', { name: 'Arrivals needing a room' })).toContainText('Room 301 out of service');
+  await expect(page.getByRole('button', { name: 'View Aya’s messages' })).toContainText('Room 301 out of service');
   await expect(page.getByRole('heading', { name: 'Valid room plan' })).toHaveCount(0);
   expect(requests).toBe(1);
 });
@@ -257,7 +258,7 @@ test('narrow layout and editable Japanese, with explicit recovery for unsampled 
   await expect(page.getByRole('list', { name: 'Proposed room assignments' })).toHaveCount(0);
   await page.getByRole('button', { name: 'デモをリセット' }).click();
   await page.getByRole('combobox', { name: '表示言語' }).selectOption('en');
-  await expect(page.getByRole('list', { name: 'Arrivals needing a room' })).toContainText('Room 301 out of service');
+  await expect(page.getByRole('button', { name: 'View Aya’s messages' })).toContainText('Room 301 out of service');
   await page.getByRole('button', { name: 'Check assignments' }).click();
   await expect(page.getByRole('heading', { name: 'Valid room plan' })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);

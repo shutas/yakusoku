@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ArrowRight, ChevronRight, CircleHelp, Clock3, FileText, MessageSquareText, Pencil, ShieldCheck, X } from 'lucide-react';
 import { chikaRequest, conditionalReply, eventLabel, featureLabel, guaranteedReply, messageLanguage, ordered, shownMessage, sourceLabel, stateLabel } from './copy';
 import { localized, questionText, useLanguage } from './language';
-import type { Commitment, Evidence, Message, Question, Reservation } from './types';
+import type { Commitment, Evidence, Message, Question, Reservation, Scenario } from './types';
 
 export function CommitmentChip({ item }: { item: Commitment }) {
   const { language } = useLanguage();
@@ -13,14 +13,16 @@ export function CommitmentChip({ item }: { item: Commitment }) {
 }
 
 interface GuestProps {
-  guests: Reservation[];
+  scenario: Scenario;
   evidence: Map<string, Evidence>;
   conflict: string[];
   open: (name: string) => void;
 }
 
-export function Guests({ guests, evidence, conflict, open }: GuestProps) {
+export function Guests({ scenario, evidence, conflict, open }: GuestProps) {
   const { t, name } = useLanguage();
+  const { reservations: guests, rooms } = scenario;
+  const closedRooms = new Set(rooms.filter((room) => !room.available).map((room) => room.number));
   return (
     <section className="panel guest-board" aria-labelledby="guests-heading">
       <header className="panel-header">
@@ -35,13 +37,20 @@ export function Guests({ guests, evidence, conflict, open }: GuestProps) {
         {ordered(guests).map((item) => {
           const details = evidence.get(item.guest);
           const guest = name(item.guest);
+          const room = item.assigned_room;
+          const outOfService = room !== null && closedRooms.has(room);
+          const roomLabel = room === null ? t('No room assigned', '未配室')
+            : outOfService ? t('Room ' + room + ' out of service', room + '号室は使用停止中')
+              : t('Room ' + room, room + '号室');
           return (
             <button type="button" className={'guest-button' + (conflict.includes(item.guest) ? ' in-conflict' : '')}
               aria-label={t('View ' + guest + '’s messages', guest + '様のメッセージを表示')} key={item.guest} onClick={() => open(item.guest)}>
               <span className="guest-top">
                 <span className="guest-avatar">{[...guest][0]}</span>
-                <span className="guest-name"><strong>{guest}</strong><span>{item.assigned_room === null
-                  ? t('No room assigned', '未配室') : t('Room ' + item.assigned_room, item.assigned_room + '号室')}</span></span>
+                <span className="guest-name">
+                  <strong>{guest}</strong>
+                  <span className={room === null || outOfService ? 'assignment-issue' : undefined}>{roomLabel}</span>
+                </span>
                 <ChevronRight size={17} className="guest-open" />
               </span>
               <span className="guest-chips">

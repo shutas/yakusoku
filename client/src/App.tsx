@@ -157,7 +157,7 @@ function Desk({ onLanguageChange }: { onLanguageChange: (language: Language) => 
               inspectedRoom={inspected} inspectRoom={setInspected}
               find={find} apply={() => { clearView(); desk.applyPlan(); }}
               open={setOpenGuest} reopen={toggleRoom} />
-            <Guests guests={scenario.reservations} evidence={evidence} conflict={conflict} open={setOpenGuest} />
+            <Guests scenario={scenario} evidence={evidence} conflict={conflict} open={setOpenGuest} />
           </div>
         ) : (
           <section className="panel loading-desk" role="status">
