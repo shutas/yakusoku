@@ -13,11 +13,11 @@ make setup
 make dev
 ```
 
-Open the [front desk](http://127.0.0.1:5173). Start with scenario 01 and choose **Find a plan**. Inspect Chika’s message, select **Use guaranteed reply**, and run again. Turn room 301 back on to test the new guarantee against the same tentative assignments.
+Open the [front desk](http://127.0.0.1:8023). Start with scenario 01 and choose **Find a plan**. Inspect Chika’s message, select **Use guaranteed reply**, and run again. Turn room 301 back on to test the new guarantee against the same tentative assignments.
 
 The menu bar switches the desk and booking chat between English and Japanese. The supplied threads include translations in both directions. Inside a chat, viewing the original switches the desk to the source language.
 
-Make a production bundle with `make build`, then run `make serve` and open the [local production desk](http://127.0.0.1:8000). The API serves the built assets. Both launch modes bind to loopback. After installation, `YAKUSOKU_OFFLINE=1 make dev` forces rehearsal extraction and local room matching with no external connections.
+Both `make dev` and `make serve` use the same loopback address and port. For the built desk, run `make build` and then `make serve`. Stop the running desk before switching modes. After installation, `YAKUSOKU_OFFLINE=1 make dev` forces rehearsal extraction and local room matching with no external connections.
 
 ### Sponsor setup
 

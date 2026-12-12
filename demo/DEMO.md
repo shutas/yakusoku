@@ -2,7 +2,7 @@
 
 ## Before the clock
 
-Start the live desk with `make dev` and open [Yakusoku](http://127.0.0.1:5173). Select **01 · Room outage** and choose **Reset demo**. Confirm that 301 is out of service, 102 is empty, and 101 and 201 are occupied. Check **Live · Nebius Token Factory** and **Neo4j ready**. Keep the room board and decision panel in view.
+Start the live desk with `make dev` and open [Yakusoku](http://127.0.0.1:8023). Select **01 · Room outage** and choose **Reset demo**. Confirm that 301 is out of service, 102 is empty, and 101 and 201 are occupied. Check **Live · Nebius Token Factory** and **Neo4j ready**. Keep the room board and decision panel in view.
 
 ## Run of show
 

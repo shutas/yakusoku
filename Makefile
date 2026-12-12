@@ -1,6 +1,7 @@
 .PHONY: setup dev serve graph test test-graph test-live build
 
 NPM_REGISTRY ?= https://registry.npmjs.org/
+DESK_PORT := 8023
 
 setup:
 	uv sync --locked
@@ -8,10 +9,10 @@ setup:
 	cd client && npm exec -- playwright install chromium
 
 dev:
-	uv run --locked python scripts/dev.py
+	uv run --locked python scripts/dev.py --port $(DESK_PORT)
 
 serve:
-	uv run --locked uvicorn server.api:app --host 127.0.0.1 --port 8000 --no-access-log
+	uv run --locked uvicorn server.api:app --host 127.0.0.1 --port $(DESK_PORT) --no-access-log
 
 graph:
 	uv run --locked python scripts/local_graph.py
