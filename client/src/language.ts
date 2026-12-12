@@ -4,18 +4,15 @@ import type { Problem, Question } from './types';
 export type Language = 'en' | 'ja';
 export type Bilingual = readonly [english: string, japanese: string];
 
-export const LanguageContext = createContext<{
-  language: Language;
-  setLanguage: (language: Language) => void;
-}>({ language: 'en', setLanguage: () => {} });
+export const LanguageContext = createContext<Language>('en');
 
 const japaneseNames = new Map([['Aya', 'アヤ'], ['Ben', 'ベン'], ['Chika', 'チカ']]);
 
 export function useLanguage() {
-  const { language, setLanguage } = useContext(LanguageContext);
+  const language = useContext(LanguageContext);
   const t = (english: string, japanese: string) => language === 'ja' ? japanese : english;
   return {
-    language, setLanguage, t,
+    language, t,
     name: (guest: string) => language === 'ja' ? japaneseNames.get(guest) ?? guest : guest,
     list: (items: string[]) => new Intl.ListFormat(language, { type: 'conjunction' }).format(items),
   };

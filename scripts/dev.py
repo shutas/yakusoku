@@ -32,14 +32,22 @@ def main() -> int:
     servers = []
     # Use a short path for the Unix socket. The temporary directory is private to this run.
     with TemporaryDirectory(prefix="yakusoku-", dir="/tmp") as directory:
-        api_socket = str(Path(directory) / "api.sock")
-        client_env["YAKUSOKU_API_SOCKET"] = api_socket
+        api_socket = Path(directory) / "api.sock"
+        client_env["YAKUSOKU_API_SOCKET"] = str(api_socket)
         try:
-            servers.append(subprocess.Popen(
-                [sys.executable, "-m", "uvicorn", "server.api:app", "--uds", api_socket,
+            api = subprocess.Popen(
+                [sys.executable, "-m", "uvicorn", "server.api:app", "--uds", str(api_socket),
                  "--no-access-log", "--no-proxy-headers"],
                 cwd=ROOT, start_new_session=True,
-            ))
+            )
+            servers.append(api)
+            while not stopping and api.poll() is None and not api_socket.is_socket():
+                sleep(0.05)
+            if stopping:
+                return 0
+            if api.returncode is not None:
+                return api.returncode or 1
+
             servers.append(subprocess.Popen(
                 ["npm", "run", "dev", "--", "--port", str(port)],
                 cwd=ROOT / "client", env=client_env, start_new_session=True,

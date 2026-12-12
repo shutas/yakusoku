@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Building2, ChevronDown, KeyRound, Languages, LoaderCircle, Network, RotateCcw, Sparkles } from 'lucide-react';
+import { Building2, ChevronDown, Languages, LoaderCircle, Network, RotateCcw, Sparkles } from 'lucide-react';
 import { caseTitle } from './copy';
 import { Decision } from './Decision';
 import { EvidenceDrawer, Guests } from './Evidence';
@@ -50,11 +50,11 @@ export function App() {
     catch { /* The current tab still uses the selected language. */ }
   }, [language]);
 
-  return <LanguageContext.Provider value={{ language, setLanguage }}><Desk /></LanguageContext.Provider>;
+  return <LanguageContext.Provider value={language}><Desk onLanguageChange={setLanguage} /></LanguageContext.Provider>;
 }
 
-function Desk() {
-  const { language, setLanguage, t } = useLanguage();
+function Desk({ onLanguageChange }: { onLanguageChange: (language: Language) => void }) {
+  const { language, t } = useLanguage();
   const desk = useDesk();
   const { scenario, analysis, cases, mode, stage, evidence, health } = desk;
   const [openGuest, setOpenGuest] = useState<string | null>(null);
@@ -96,7 +96,7 @@ function Desk() {
       <header className="topbar">
         <div className="topbar-inner">
           <div className="brand" aria-label={t('Yakusoku', '約束')}>
-            <span className="brand-mark"><KeyRound size={22} /></span>
+            <img className="brand-mark" src="/assets/yakusoku-mark.svg" width={36} height={36} alt="" />
             <strong>{t('yakusoku', '約束')}</strong>
           </div>
           <div className="topbar-controls">
@@ -122,7 +122,7 @@ function Desk() {
             <label className="select-control language-control">
               <Languages size={16} className="language-icon" aria-hidden="true" />
               <span className="sr-only">{t('Language', '表示言語')}</span>
-              <select value={language} onChange={(event) => setLanguage(event.target.value as Language)}>
+              <select value={language} onChange={(event) => onLanguageChange(event.target.value as Language)}>
                 <option value="en">{t('English', '英語')}</option>
                 <option value="ja">{t('Japanese', '日本語')}</option>
               </select>

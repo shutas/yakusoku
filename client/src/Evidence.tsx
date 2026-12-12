@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowRight, ChevronRight, CircleHelp, Clock3, FileText, FlaskConical, Languages, MessageSquareText, Pencil, ShieldCheck, X } from 'lucide-react';
+import { ArrowRight, ChevronRight, CircleHelp, Clock3, FileText, FlaskConical, MessageSquareText, Pencil, ShieldCheck, X } from 'lucide-react';
 import { chikaRequest, conditionalReply, eventLabel, featureLabel, guaranteedReply, messageLanguage, ordered, shownMessage, sourceLabel, stateLabel } from './copy';
 import { localized, questionText, useLanguage } from './language';
 import type { Commitment, Evidence, Message, Question, Reservation } from './types';
@@ -71,7 +71,7 @@ interface DrawerProps {
 }
 
 export function EvidenceDrawer({ guest, guests, evidence, questions, conflict, open, close, edit, analyze, runUncached, busy }: DrawerProps) {
-  const { language, setLanguage, t, name } = useLanguage();
+  const { language, t, name } = useLanguage();
   const dialog = useRef<HTMLDialogElement>(null);
   const [editing, setEditing] = useState<number | null>(null);
   const [draft, setDraft] = useState('');
@@ -101,7 +101,6 @@ export function EvidenceDrawer({ guest, guests, evidence, questions, conflict, o
   }
 
   function editOriginal(message: Message, index: number) {
-    setLanguage(messageLanguage(message.text));
     setDraft(message.text);
     setEditing(index);
   }
@@ -161,10 +160,7 @@ export function EvidenceDrawer({ guest, guests, evidence, questions, conflict, o
               const speaker = isHotel ? t('Hotel', 'ホテル') : name(message.from);
               const inputId = 'edit-message-' + index;
               const originalLanguage = messageLanguage(message.text);
-              const otherLanguage = language === 'en' ? 'ja' : 'en';
               const display = shownMessage(message.text, language);
-              const translated = originalLanguage !== language;
-              const hasOtherView = translated || shownMessage(message.text, otherLanguage) !== undefined;
               const tone = messageEvents.some((item) => item.kind === 'guarantee') ? ' promise-line' :
                 messageEvents.some((item) => item.kind === 'unclear') ? ' question-line' : '';
               return (
@@ -174,7 +170,7 @@ export function EvidenceDrawer({ guest, guests, evidence, questions, conflict, o
                       <span><strong>{speaker}</strong><span className="message-index">{t('Message ' + (index + 1), 'メッセージ ' + (index + 1))}</span></span>
                       <button type="button" className="text-button edit-button" onClick={() => editOriginal(message, index)}
                         aria-label={t('Edit ' + speaker + ' message ' + (index + 1), speaker + 'のメッセージ' + (index + 1) + 'を編集')}>
-                        <Pencil size={14} /> {translated ? t('Edit original', '原文を編集') : t('Edit', '編集')}
+                        <Pencil size={14} /> {originalLanguage !== language ? t('Edit original', '原文を編集') : t('Edit', '編集')}
                       </button>
                     </div>
                     {editing === index ? (
@@ -183,7 +179,7 @@ export function EvidenceDrawer({ guest, guests, evidence, questions, conflict, o
                         if (draft.length && [...draft].length <= 2000) replace(index, draft);
                       }}>
                         <label htmlFor={inputId}>{t('Message text', 'メッセージ本文')}</label>
-                        <textarea id={inputId} dir="auto" autoFocus value={draft} rows={4} required onChange={(event) => setDraft(event.target.value)} />
+                        <textarea id={inputId} lang={originalLanguage} dir="auto" autoFocus value={draft} rows={4} required onChange={(event) => setDraft(event.target.value)} />
                         <div className="edit-actions">
                           <span>{[...draft].length} / 2000</span>
                           <button type="button" className="button button-quiet" onClick={() => setEditing(null)}>{t('Cancel', 'キャンセル')}</button>
@@ -191,17 +187,9 @@ export function EvidenceDrawer({ guest, guests, evidence, questions, conflict, o
                         </div>
                       </form>
                     ) : (
-                      <>
-                        {display && <blockquote lang={language} dir="auto">{display}</blockquote>}
-                        {hasOtherView && (
-                          <button type="button" className="text-button message-origin" onClick={() => { setEditing(null); setLanguage(otherLanguage); }}>
-                            <Languages size={14} /> {translated
-                              ? display ? t('English translation · View original', '日本語訳 · 原文を表示')
-                                : t('Read original in Japanese', '英語の原文を表示')
-                              : t('View Japanese translation', '英訳を表示')}
-                          </button>
-                        )}
-                      </>
+                      display ? <blockquote lang={language} dir="auto">{display}</blockquote>
+                        : <p className="message-untranslated">{t('Choose Japanese in the menu to read this message.',
+                          'このメッセージを読むには、メニューで英語を選択してください。')}</p>
                     )}
                     {supports && messageEvents.length > 0 && (
                       <div className="message-labels">

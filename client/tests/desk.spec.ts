@@ -27,15 +27,22 @@ test('room outage, guarantee edit, and verified reopening use the same baseline'
   const verifyStart = Date.now();
   await expect(switch301).not.toBeChecked();
   await expect(page.getByRole('banner').getByRole('button')).toHaveText(['Reset demo', 'View graph']);
+  await expect(page.locator('link[rel="icon"]')).toHaveAttribute('href', '/assets/yakusoku-mark.svg');
+  const logo = page.locator('.brand-mark');
+  await expect(logo).toHaveJSProperty('complete', true);
+  expect(await logo.evaluate((mark) => (mark as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
   await expect(page.getByText(/Booking preview|Before check-in|Fictional property|Room reassignment preview/)).toHaveCount(0);
   await expect(decision.getByRole('heading', { name: 'Can Aya take room 102?' })).toBeVisible();
   await expect(page.getByRole('article', { name: 'Room 102' }).getByText('Empty')).toBeVisible();
   const board = page.getByRole('region', { name: 'Room board' });
   await expect(board.locator('.floor-row')).toHaveCount(3);
   await expect(board.getByRole('article')).toHaveCount(6);
+  const availableInk = await board.getByRole('article', { name: 'Room 102' }).locator('.room-number')
+    .evaluate((number) => getComputedStyle(number).color);
   for (const number of ['101', '201']) {
     const occupied = board.getByRole('article', { name: 'Room ' + number });
     await expect(occupied.getByText('Occupied', { exact: true })).toBeVisible();
+    await expect(occupied.locator('.room-number')).toHaveCSS('color', availableInk);
     await expect(occupied.getByRole('switch')).toHaveCount(0);
   }
   const opening = await decision.boundingBox();
@@ -234,6 +241,15 @@ test('narrow layout and editable Japanese, with explicit recovery for unsampled 
   await drawer.getByRole('button', { name: '保存', exact: true }).click();
   await expect(drawer.locator('blockquote').last()).toHaveJSProperty('textContent', edited);
   await expect(drawer.getByText('It depends on availability that day.', { exact: false })).toHaveCount(0);
+  await drawer.getByRole('button', { name: 'フロントに戻る' }).click();
+  await page.getByRole('banner').getByRole('combobox', { name: '表示言語' }).selectOption('en');
+  await page.getByRole('button', { name: 'View Chika’s messages' }).click();
+  await expect(drawer.getByText('Choose Japanese in the menu to read this message.')).toBeVisible();
+  await expect(drawer.locator('blockquote[lang="ja"]')).toHaveCount(0);
+  await drawer.getByRole('button', { name: 'Back to desk' }).click();
+  await page.getByRole('banner').getByRole('combobox', { name: 'Language' }).selectOption('ja');
+  await page.getByRole('button', { name: 'チカ様のメッセージを表示' }).click();
+  await expect(drawer.locator('blockquote').last()).toHaveJSProperty('textContent', edited);
   await drawer.getByRole('button', { name: '配室を確認' }).click();
   await expect(page.getByRole('heading', { name: 'ライブ分析が必要です' })).toBeVisible();
   await expect(page.getByRole('list', { name: 'Proposed room assignments' })).toHaveCount(0);
@@ -280,7 +296,7 @@ test('live failure clears the plan and only resumes rehearsal on request', async
   expect(modes).toEqual(['rehearsal', 'live', 'rehearsal']);
 });
 
-test('the language menu keeps the desk, chat and graph in the selected language', async ({ page }) => {
+test('only the language menu switches the desk, chat and graph language', async ({ page }) => {
   await page.goto('/');
   const desk = page.getByRole('region', { name: 'Tonight’s decision' });
   await desk.getByRole('button', { name: 'Find a plan' }).click();
@@ -298,9 +314,17 @@ test('the language menu keeps the desk, chat and graph in the selected language'
   const left = await guestBubble.boundingBox();
   const right = await hotelBubble.boundingBox();
   expect(left!.x + left!.width / 2).toBeLessThan(right!.x + right!.width / 2);
-  await guestBubble.getByRole('button', { name: '日本語訳 · 原文を表示' }).click();
+  await expect(drawer.getByRole('button', { name: /原文を表示|英訳を表示|日本語訳/ })).toHaveCount(0);
+  await guestBubble.getByRole('button', { name: 'ベンのメッセージ1を編集' }).click();
+  await expect(drawer.getByRole('textbox', { name: 'メッセージ本文' })).toHaveValue('Does the room have a bathtub?');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'ja');
+  await drawer.getByRole('button', { name: 'キャンセル' }).click();
+  await drawer.getByRole('button', { name: 'フロントに戻る' }).click();
+  await page.getByRole('banner').getByRole('combobox', { name: '表示言語' }).selectOption('en');
+  await page.getByRole('button', { name: 'View Ben’s messages' }).click();
   await expect(drawer.getByText('Does the room have a bathtub?')).toBeVisible();
   await expect(drawer.getByText('お部屋にはバスタブがありますか？')).toHaveCount(0);
+  await expect(drawer.getByRole('button', { name: /view original|translation/i })).toHaveCount(0);
   await drawer.getByRole('button', { name: 'Back to desk' }).click();
   await page.getByRole('button', { name: 'View graph' }).click();
   await expect(page.getByRole('dialog', { name: 'Room graph' }).getByText('Local room graph')).toBeVisible();

@@ -13,9 +13,8 @@
   --paper: #f1f6ff;
   --red: #913e36;
   --amber: #775318;
-  --occupied-surface: #606773;
-  --occupied-border: #505764;
-  --occupied-ink: #fbfcff;
+  --occupied-surface: #aab2be;
+  --occupied-border: #838d9b;
   --typeface: "Inter Variable", Inter, "Hiragino Sans", "Yu Gothic UI", Meiryo, system-ui, sans-serif;
 }
 
@@ -42,10 +41,7 @@ svg { flex: none; stroke-width: 1.8; }
   display: flex; align-items: center; gap: 23px;
 }
 .brand { display: inline-flex; align-items: center; gap: 9px; white-space: nowrap; }
-.brand-mark {
-  display: grid; width: 36px; height: 36px; place-items: center; border-radius: 11px;
-  color: #f2f7ff; background: var(--blue-deep);
-}
+.brand-mark { display: block; width: 36px; height: 36px; flex: none; }
 .brand > strong { font-size: 23px; letter-spacing: -.06em; font-weight: 780; }
 .topbar-controls { display: flex; align-items: center; gap: 10px; margin-left: auto; }
 .dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; flex: none; background: #8a9ab0; }
@@ -366,6 +362,7 @@ body:has(.evidence-drawer[open], .graph-dialog[open]) { overflow: hidden; }
   margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; line-break: strict; font-size: 14px; line-height: 1.65;
 }
 .message blockquote[lang="ja"] { font-weight: 600; }
+.message-untranslated { color: var(--muted); font-size: 12px; }
 .message-labels { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
 .message-labels > span { padding: 3px 5px; color: #31588d; background: #e5effd; border-radius: 5px; font-weight: 680; font-size: 10.5px; }
 .message-edit { display: flex; flex-direction: column; gap: 5px; }
@@ -426,7 +423,7 @@ body:has(.evidence-drawer[open], .graph-dialog[open]) { overflow: hidden; }
   .topbar-controls { display: contents; }
   .case-control { grid-area: case; width: 100%; }
   .brand > strong { font-size: 21px; }
-  .brand-mark { width: 32px; height: 32px; border-radius: 8px; }
+  .brand-mark { width: 32px; height: 32px; }
   .decision .panel-header:has(.uncached-button) { flex-wrap: wrap; }
   .floor-row { grid-template-columns: minmax(0, 1fr); gap: 4px; }
   .floor-label { flex-direction: row; align-items: baseline; justify-content: flex-start; padding: 2px 0; gap: 4px; background: none; border: 0; }
@@ -477,7 +474,6 @@ body:has(.evidence-drawer[open], .graph-dialog[open]) { overflow: hidden; }
 .message-row-hotel .message.supporting { border-width: 1px 3px 1px 1px; border-right-color: #7193c4; }
 .message-row-hotel .message.promise-line { background: #e2efff; border-right-color: #3977c5; }
 .message-row-hotel .message.question-line { background: #fdf4e4; border-right-color: #ae7c40; }
-.message-origin { font-size: 10.5px; padding: 4px 0; margin-top: 3px; }
 .message-labels { margin-top: 5px; }
 
 .graph-dialog {
@@ -540,17 +536,17 @@ body:has(.evidence-drawer[open], .graph-dialog[open]) { overflow: hidden; }
   .message { max-width: 92%; }
 }
 
-.occupied-dot { background: var(--occupied-surface); }
+.occupied-dot { background: #677384; }
 .room-card.occupied, .graph-node-occupied {
-  background: var(--occupied-surface); border-color: var(--occupied-border); color: var(--occupied-ink);
+  background: var(--occupied-surface); border-color: var(--occupied-border); color: var(--ink);
 }
-.room-card.occupied :is(.room-number, .bath, .room-occupancy),
-.graph-node-occupied small { color: var(--occupied-ink); }
-.room-card.occupied .room-occupancy { border-color: #8b929d; }
+.room-card.occupied :is(.bath, .room-occupancy, .room-number-button:hover),
+.graph-node-occupied small { color: var(--ink); }
+.room-card.occupied .room-occupancy { border-color: #8b95a3; }
 .occupied-label { font-size: 10.5px; font-weight: 740; white-space: nowrap; }
 .occupied-lock {
   display: grid; place-items: center; width: 32px; height: 23px;
-  background: #474e59; border: 1px solid #868e99; border-radius: 7px;
+  background: #99a3b1; border: 1px solid #7e8998; border-radius: 7px;
 }
 .room-board:has(.floor-row:nth-child(3)) .floors { gap: 8px; padding-block: 12px; }
 .room-board:has(.floor-row:nth-child(3)) .room-card { min-height: 98px; padding-block: 8px 6px; }

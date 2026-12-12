@@ -15,7 +15,7 @@ make dev
 
 Open the [front desk](http://127.0.0.1:8023). Start with scenario 01 and choose **Find a plan**. Inspect Chika’s message, select **Use guaranteed reply**, and run again. Turn room 301 back on to test the new guarantee against the same tentative assignments.
 
-The menu bar switches the desk and booking chat between English and Japanese. The supplied threads include translations in both directions. Inside a chat, viewing the original switches the desk to the source language.
+Use the language menu in the top bar to switch the desk and booking chat between English and Japanese. The supplied threads include translations in both directions.
 
 Both `make dev` and `make serve` use the same loopback address and port. For the built desk, run `make build` and then `make serve`. Stop the running desk before switching modes. After installation, `YAKUSOKU_OFFLINE=1 make dev` forces rehearsal extraction and local room matching with no external connections.
 
@@ -60,4 +60,4 @@ Keio describes hotel staff reading free-text booking requests, including high-fl
 
 ## Scope
 
-The demo covers one fictional property, one night, three arrivals, and six rooms across three floors. Rooms 101 and 201 have checked-in guests and stay out of the room pool. The scenario reasons about a third-floor room and a bathtub. Edits retain the original text. A message outside the supplied translations is available in its source language. An edited message requires live extraction unless it exactly matches a rehearsal sample. Plans are previews for fictional bookings.
+The demo covers one fictional property, one night, three arrivals, and six rooms across three floors. Rooms 101 and 201 have checked-in guests and stay out of the room pool. The scenario reasons about a third-floor room and a bathtub. If an edit has no supplied translation, choose the message’s language in the menu bar to read it. An edited message requires live extraction unless it exactly matches a rehearsal sample. Plans are previews for fictional bookings.

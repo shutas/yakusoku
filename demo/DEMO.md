@@ -24,9 +24,9 @@ When **Valid room plan** appears, point to **1 of 6**, the three moves, and the 
 
 ### 0:44 · Show the original promise
 
-Open **Aya’s messages**. Point to the hotel’s reply on the right and its guarantee label. Select **English translation · View original** if the judge asks to see the Japanese. Choose **英訳を表示** to return to English, then choose **Back to desk**.
+Open **Aya’s messages**. Point to the hotel’s reply on the right and its guarantee label. If the judge asks to see the Japanese, choose **Back to desk**, select **Japanese** in the top menu, and reopen Aya’s conversation. Close it and use the menu to return to English before continuing.
 
-> Here’s the hotel’s reply. We can switch to the original Japanese at any time. The hotel guaranteed Aya the third floor. Room 102 is on the first floor. That’s why the obvious move would break a promise.
+> Here’s the hotel’s reply. The language menu also lets us read the original Japanese. The hotel guaranteed Aya the third floor. Room 102 is on the first floor. That’s why the obvious move would break a promise.
 
 ### 0:58 · Change Chika’s reply
 
