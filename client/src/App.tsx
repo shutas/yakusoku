@@ -63,7 +63,7 @@ export function App() {
 function Desk({ onLanguageChange }: { onLanguageChange: (language: Language) => void }) {
   const { language, t } = useLanguage();
   const desk = useDesk();
-  const { scenario, analysis, stage, evidence } = desk;
+  const { scenario, analysis, appliedPlan, stage, evidence } = desk;
   const [openGuest, setOpenGuest] = useState<string | null>(null);
   const [showGraph, setShowGraph] = useState(false);
   const [inspected, setInspected] = useState<string | null>(null);
@@ -87,7 +87,7 @@ function Desk({ onLanguageChange }: { onLanguageChange: (language: Language) => 
     desk.toggleRoom(room);
   }
 
-  const conflict = analysis?.conflict?.guests ?? [];
+  const conflict = analysis?.conflict?.guests ?? appliedPlan?.affectedGuests.map(({ guest }) => guest) ?? [];
   const guest = scenario?.reservations.find((item) => item.guest === openGuest);
 
   return (
@@ -136,9 +136,9 @@ function Desk({ onLanguageChange }: { onLanguageChange: (language: Language) => 
             <RoomBoard scenario={scenario} decision={analysis} inspectedRoom={inspected}
               toggleRoom={toggleRoom} inspectRoom={setInspected}
               assignGuest={(room, guest) => { setInspected(null); desk.assignGuest(room, guest); }} />
-            <Decision scenario={scenario} result={analysis} appliedChanges={desk.appliedChanges} problem={desk.problem} stage={stage}
+            <Decision scenario={scenario} result={analysis} appliedPlan={appliedPlan} problem={desk.problem} stage={stage}
               inspectedRoom={inspected} inspectRoom={setInspected}
-              find={find} apply={() => { setInspected(null); desk.applyPlan(); }}
+              find={find} apply={desk.canApply ? () => { setInspected(null); desk.applyPlan(); } : undefined}
               open={setOpenGuest} reopen={toggleRoom} />
             <Guests scenario={scenario} evidence={evidence} conflict={conflict} open={setOpenGuest} />
           </div>

@@ -4,7 +4,7 @@ Verified on 12 December 2026 JST on macOS arm64 using Python 3.13, Node.js 22, a
 
 | Check | Observed result |
 | --- | --- |
-| `make test` | 52 Python checks and 8 Chromium checks passed. The tests covered fresh extraction, unassigned arrivals, manual reassignment and one-click plan application. |
+| `make test` | 52 Python checks and 9 Chromium checks passed. The tests covered fresh extraction, unassigned arrivals, manual reassignment and one-click application of both valid and fallback plans. |
 | `make test-graph` against Neo4j Aura | All seven resolved cases and a repeat with two unassigned guests matched local eligibility and evidence. The snapshots included all six rooms and each arrival. The ambiguous case skipped matching. Zero nodes remained across eight unique run IDs. |
 | `make graph` and `YAKUSOKU_ENV_FILE=.env.graph make test-graph` | Neo4j Community started under Docker Compose with the Podman engine. Connectivity, parity and rollback passed against the local instance. |
 | `make build` | TypeScript and the production bundle passed. Rollup reported that it ignored React Server Component directives in the icon library. The built desk was exercised through the browser. |
@@ -32,6 +32,8 @@ In cases 01–03, Nebius linked Aya’s third-floor guarantee to messages 1–2 
 Chromium loaded the bundled Inter font and verified the doorway-and-check logo in the header and browser tab. The desk opened directly to the outage and **Reset demo** restored the room board and original replies. The language menu switched the correspondence between English and Japanese. **View graph** showed the six-room inventory before analysis and rendered **23 nodes and 31 relationships** from Neo4j after the live room check. Both views showed 101 and 201 as occupied.
 
 The gray occupied cards showed dark navy lettering with a contrast ratio of **6.74:1** for the **Occupied** label. After Chika’s guarantee, **Best available plan** listed Aya in 102, Ben in 302, and Chika in 202. Aya’s row flagged her unmet third-floor guarantee. Selecting Aya opened the hotel’s reply, and selecting an excluded room opened its eligibility details.
+
+Applying that plan cleared room 301, moved Aya to 102, and listed her third-floor guarantee under **Follow-up needed**. With only one usable room, applying the fallback cleared two assignments and showed both guests as unassigned.
 
 Valid plans listed only proposed room changes. Chika’s correspondence showed **Bathtub · Preference met** while she was assigned to room 202. The proposed move to 102 displayed an amber notice in the plan.
 

@@ -30,7 +30,7 @@ Point to **3 guarantees kept** and **0 room changes**. Open **View graph**, sele
 
 > With 301 back, all three guarantees hold with zero moves. The graph traces Aya’s floor guarantee and bathtub preference to the original messages.
 
-For an apply-plan follow-up, choose **Reset demo**, **Check assignments**, then **Apply plan**. Use the backup screens if the venue connection drops. [Rehearsal timings](RESULTS.md#timed-live-judging-rehearsal)
+For a follow-up, stop on **Best available plan** and select **Apply best available plan**. Point to room 301 clearing and Aya’s missed guarantee beside her new room. Use the backup screens if the venue connection drops. [Rehearsal timings](RESULTS.md#timed-live-judging-rehearsal)
 
 ## Backup screens
 

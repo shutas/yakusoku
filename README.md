@@ -15,7 +15,7 @@ make dev
 
 Open the [front desk](http://127.0.0.1:8023). The demo starts with room 301 out of service, a third-floor guarantee for Aya, and her bathtub preference. Choose **Check assignments**, open Chika’s message, select **Use guaranteed reply**, and check again. Turn room 301 back on to recheck against the same starting assignments. **Reset demo** restores the opening room board and conversations.
 
-On the room board, choose an arrival from the room’s dropdown to move that booking. Guest cards show when an arrival has no assigned room or their room is out of service. When a valid plan changes room assignments, use **Apply plan** to update the board. Board assignments are held in the active desk session.
+On the room board, choose an arrival from the room’s dropdown to move that booking. Guest cards show when an arrival has no assigned room or their room is out of service. Use **Apply plan** for a valid plan or **Apply best available plan** when some guarantees cannot be kept. Any guest the plan cannot place is marked unassigned, and missed guarantees stay visible for follow-up. Board assignments are held in the active desk session.
 
 Use the language menu in the top bar to switch the desk and booking chat between English and Japanese. The supplied threads include translations in both directions.
 

@@ -94,6 +94,12 @@ export interface AffectedGuest {
   missed_guarantees: Feature[];
 }
 
+export interface AppliedPlan {
+  changes: number;
+  fallback: boolean;
+  affectedGuests: AffectedGuest[];
+}
+
 export interface Analysis {
   revision: number;
   status: 'feasible' | 'blocked' | 'review';

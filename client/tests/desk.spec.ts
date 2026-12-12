@@ -110,7 +110,7 @@ test('room outage, guarantee edit, and verified reopening use the same baseline'
   for (const guest of ['Ben', 'Chika']) {
     await expect(fallback.getByRole('button', { name: guest + ' Keeps the bathtub guarantee' })).toBeVisible();
   }
-  await expect(decision.getByRole('button', { name: 'Apply plan' })).toHaveCount(0);
+  await expect(decision.getByRole('button', { name: 'Apply best available plan' })).toBeVisible();
   const details = decision.getByRole('button', { name: /Room eligibility details/ });
   await expect(details).toHaveAttribute('aria-expanded', 'false');
   await board.getByRole('button', { name: 'Inspect room 201' }).click();
@@ -239,6 +239,54 @@ test('the room board accepts manual changes and applies the current plan in one 
     .toHaveText('Bathtub · Preference');
   await expect(apply).toHaveCount(0);
   expect(checks).toHaveLength(2);
+});
+
+test('the best available plan clears unusable rooms and shows guests needing follow-up', async ({ page }) => {
+  await page.goto('/');
+  const decision = page.getByRole('region', { name: 'Assignment check' });
+  const check = decision.getByRole('button', { name: 'Check assignments' });
+  const apply = decision.getByRole('button', { name: 'Apply best available plan' });
+  const followUp = decision.getByRole('list', { name: 'Guests needing follow-up' });
+  const assigned = (room: string) => page.getByRole('combobox', { name: 'Assigned guest for room ' + room });
+  const drawer = page.getByRole('dialog');
+
+  await page.getByRole('button', { name: 'View Chika’s messages' }).click();
+  await drawer.getByRole('button', { name: 'Use guaranteed reply' }).click();
+  await drawer.getByRole('button', { name: 'Check assignments' }).click();
+  await expect(assigned('301')).toHaveValue('Aya');
+  await apply.click();
+
+  await expect(decision.getByRole('heading', { name: 'Best available plan applied' })).toBeVisible();
+  await expect(assigned('301')).toHaveValue('');
+  await expect(assigned('301')).toBeDisabled();
+  await expect(assigned('102')).toHaveValue('Aya');
+  await expect(assigned('302')).toHaveValue('Ben');
+  await expect(assigned('202')).toHaveValue('Chika');
+  await expect(apply).toHaveCount(0);
+  await expect(followUp.getByRole('listitem')).toHaveCount(1);
+  await expect(followUp.getByRole('listitem')).toContainText('102');
+  await expect(decision.getByRole('status')).toContainText('Follow up with Aya.');
+  await followUp.getByRole('button', { name: 'Aya Unmet guarantee · Third floor' }).click();
+  await expect(drawer.getByText('Assigned room 102', { exact: true })).toBeVisible();
+  await drawer.getByRole('button', { name: 'Back to desk' }).click();
+
+  await check.click();
+  await expect(decision.getByRole('heading', { name: 'Best available plan', exact: true })).toBeVisible();
+  await expect(apply).toHaveCount(0);
+
+  await page.getByRole('switch', { name: 'Room 302 in service' }).click();
+  await page.getByRole('switch', { name: 'Room 202 in service' }).click();
+  const fallback = decision.getByRole('list', { name: 'Best available assignments' });
+  await expect(fallback.getByText('No room', { exact: true })).toHaveCount(2);
+  await apply.click();
+  await expect(assigned('102')).toHaveValue('Aya');
+  await expect(assigned('302')).toHaveValue('');
+  await expect(assigned('202')).toHaveValue('');
+  await expect(followUp.getByText('No room', { exact: true })).toHaveCount(2);
+  for (const guest of ['Ben', 'Chika']) {
+    await expect(page.getByRole('button', { name: 'View ' + guest + '’s messages' })).toContainText('No room assigned');
+  }
+  await expect(page.getByRole('article', { name: 'Room 201' }).getByText('Occupied', { exact: true })).toBeVisible();
 });
 
 test('reset and availability controls supersede a delayed response', async ({ page }) => {
