@@ -1,11 +1,11 @@
 # Verification report
 
-Verified on 12 December 2026 JST on macOS arm64 using Python 3.13, Node.js 22, and Playwright Chromium.
+Verified on 12 December 2026 JST on macOS arm64 using Python 3.13, Node.js 22, and Playwright Chromium. Setup, build, and all 51 offline checks also passed from a clean copy of the commit with no credentials.
 
 | Check | Observed result |
 | --- | --- |
 | `make test` | 46 Python checks and 5 Chromium scenarios passed. All eight fixtures matched their expected states, evidence, counts and assignments. |
-| `make test-graph` against Neo4j Aura | All seven resolved cases matched local eligibility and supporting message indexes. The ambiguous case skipped matching. A repeated case agreed with its first run. Zero nodes remained across eight unique run IDs. |
+| `make test-graph` against Neo4j Aura | All seven resolved cases matched local eligibility and supporting message indexes. The ambiguous case skipped matching. A repeated case agreed with its first run. Zero nodes remained across eight unique run IDs. One cold connection timed out on a repeat run. The full suite passed on retry. |
 | `make graph` and `YAKUSOKU_ENV_FILE=.env.graph make test-graph` | Neo4j Community started under Docker Compose with the Podman engine. Connectivity, parity and rollback passed against the local instance. |
 | `make build` | TypeScript and the production bundle passed. Rollup reported that it ignored React Server Component directives in the icon library. The built desk was exercised through the browser. |
 | `make test-live` | **Pending live Nebius verification.** The evaluator skipped before sending requests because this checkout has no Token Factory API key. The adapter passed transport and failure tests with mocked completions. |
