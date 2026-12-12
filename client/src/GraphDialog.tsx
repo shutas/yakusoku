@@ -177,7 +177,8 @@ function GraphContent({ snapshot, fromNeo4j, eligible, openEvidence }: GraphCont
               <div className="graph-lane-nodes">
                 {snapshot.nodes.filter((node) => node.kind === kind).map((node) => (
                   <button type="button" className={`graph-node graph-node-${kind}${node.kind === 'room' && node.occupied ? ' graph-node-occupied' : ''}${selected && neighbors.has(node.id) ? ' related' : ''}`}
-                    data-graph-node={node.id} key={node.id} aria-pressed={selected === node.id}
+                    data-graph-node={node.id} data-commitment-state={node.kind === 'commitment' ? node.state : undefined}
+                    key={node.id} aria-pressed={selected === node.id}
                     onClick={() => setSelected(node.id)}>
                     <strong>{label(node)}</strong>
                     {note(node) && <small>{note(node)}</small>}

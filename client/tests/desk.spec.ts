@@ -391,7 +391,13 @@ test('the graph stays visible before analysis and with an older room-check respo
   await expect(graph.getByText('Local room graph')).toBeVisible();
   await expect(graph.getByRole('button', { name: 'Room 201 Occupied' })).toBeVisible();
   await graph.getByRole('button', { name: 'Check assignments' }).click();
-  await expect(graph.getByRole('button', { name: 'Third floor Guaranteed' })).toBeVisible();
+  const guarantee = graph.getByRole('button', { name: 'Third floor Guaranteed' });
+  const preference = graph.getByRole('button', { name: 'Bathtub Preference', exact: true });
+  await expect(guarantee).toHaveCSS('background-color', 'rgb(229, 244, 235)');
+  await expect(preference).toHaveCSS('background-color', 'rgb(234, 243, 255)');
+  await guarantee.click();
+  await expect(guarantee).toHaveAttribute('aria-pressed', 'true');
+  await expect(guarantee).toHaveCSS('background-color', 'rgb(229, 244, 235)');
   await expect(graph.getByText('Local room graph')).toBeVisible();
   await graph.getByRole('button', { name: 'Aya', exact: true }).click();
   await expect(graph.getByText('Eligible rooms · 302')).toBeVisible();
