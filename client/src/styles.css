@@ -452,18 +452,12 @@ body:has(.evidence-drawer[open], .graph-dialog[open]) { overflow: hidden; }
 .message-row { display: flex; min-width: 0; }
 .message-row-hotel { justify-content: flex-end; }
 .message {
-  position: relative; width: fit-content; max-width: 89%; min-width: min(100%, 174px);
+  width: fit-content; max-width: 89%; min-width: min(100%, 174px);
   border-radius: 4px 14px 14px 14px; padding: 10px 12px;
-}
-.message::after {
-  position: absolute; content: ""; top: 9px; left: -5px; width: 8px; height: 8px;
-  background: inherit; transform: rotate(45deg); border-left: 1px solid var(--line);
-  border-bottom: 1px solid var(--line); pointer-events: none;
 }
 .message-row-hotel .message {
   border-radius: 14px 4px 14px 14px; background: #eaf3ff; border-color: #d1e2fa;
 }
-.message-row-hotel .message::after { right: -5px; left: auto; border: 0; border-top: 1px solid #d1e2fa; border-right: 1px solid #d1e2fa; }
 .message-row-hotel .message.supporting { border-width: 1px 3px 1px 1px; border-right-color: #7193c4; }
 .message-row-hotel .message.promise-line { background: #e2efff; border-right-color: #3977c5; }
 .message-row-hotel .message.question-line { background: #fdf4e4; border-right-color: #ae7c40; }
