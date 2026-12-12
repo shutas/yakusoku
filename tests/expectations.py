@@ -2,19 +2,19 @@
 
 # status, valid, checked, room tuple, change count, guarantees kept, (unmet guest, feature)
 EXPECTED = {
-    "01": ("feasible", 1, 6, ("902", "301", "302"), 3, 2, [("Chika", "bathtub")]),
+    "01": ("feasible", 1, 6, ("302", "202", "102"), 3, 2, [("Chika", "bathtub")]),
     "02": ("blocked", 0, 6, None, None, None, None),
-    "03": ("feasible", 2, 24, ("901", "902", "301"), 0, 3, []),
-    "04": ("feasible", 1, 6, ("902", "301", "302"), 3, 2, [("Chika", "bathtub")]),
-    "05": ("feasible", 1, 6, ("902", "302", "301"), 2, 2, []),
+    "03": ("feasible", 2, 24, ("301", "302", "202"), 0, 3, []),
+    "04": ("feasible", 1, 6, ("302", "202", "102"), 3, 2, [("Chika", "bathtub")]),
+    "05": ("feasible", 1, 6, ("302", "102", "202"), 2, 2, []),
     "06": ("review", None, None, None, None, None, None),
-    "07": ("feasible", 2, 6, ("902", "302", "301"), 2, 3, []),
-    "08": ("feasible", 2, 6, ("302", "902", "301"), 1, 2, [("Aya", "floor_9")]),
+    "07": ("feasible", 2, 6, ("302", "102", "202"), 2, 3, []),
+    "08": ("feasible", 2, 6, ("102", "302", "202"), 1, 2, [("Aya", "floor_3")]),
 }
 
 THREADS = {
-    "aya": ("floor_9", "guaranteed", ((1, "request"), (2, "guarantee"))),
-    "aya_preference": ("floor_9", "requested", ((1, "request"), (2, "conditional"))),
+    "aya": ("floor_3", "guaranteed", ((1, "request"), (2, "guarantee"))),
+    "aya_preference": ("floor_3", "requested", ((1, "request"), (2, "conditional"))),
     "ben": ("bathtub", "guaranteed", ((2, "guarantee"),)),
     "ben_release": ("bathtub", "released", ((2, "guarantee"), (3, "release"), (4, "ack_release"))),
     "chika": ("bathtub", "requested", ((1, "request"), (2, "conditional"))),
@@ -35,7 +35,7 @@ CASE_THREADS = {
 
 GUESTS = ("Aya", "Ben", "Chika")
 
-CONFLICTS = {"02": {"guests": list(GUESTS), "rooms": ["301", "902"], "shortfall": 1}}
+CONFLICTS = {"02": {"guests": list(GUESTS), "rooms": ["202", "302"], "shortfall": 1}}
 QUESTIONS = {
     "06": [{
         "guest": "Chika", "feature": "bathtub", "messages": [1, 2],

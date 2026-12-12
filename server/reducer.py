@@ -4,7 +4,9 @@ from typing import Literal
 
 from .models import Event, Feature, Reservation, State
 
-FEATURE_LABELS: dict[Feature, str] = {"floor_9": "the ninth floor", "bathtub": "the bathtub"}
+FEATURE_LABELS: dict[Feature, str] = {
+    "floor_3": "the third floor", "floor_9": "the ninth floor", "bathtub": "the bathtub",
+}
 
 
 @dataclass(frozen=True)

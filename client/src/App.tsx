@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Building2, ChevronDown, Eye, KeyRound, Languages, LoaderCircle, Network, RotateCcw, Sparkles } from 'lucide-react';
+import { Building2, ChevronDown, KeyRound, Languages, LoaderCircle, Network, RotateCcw, Sparkles } from 'lucide-react';
 import { caseTitle } from './copy';
 import { Decision } from './Decision';
 import { EvidenceDrawer, Guests } from './Evidence';
@@ -99,13 +99,7 @@ function Desk() {
             <span className="brand-mark"><KeyRound size={22} /></span>
             <strong>{t('yakusoku', '約束')}</strong>
           </div>
-          <span className="shift">{t('Tonight', '今夜')} <i /> {t('Before check-in', 'チェックイン前')}</span>
           <div className="topbar-controls">
-            <details className="preview-info">
-              <summary className="preview-badge"><Eye size={14} />{t('Booking preview', '配室プレビュー')}</summary>
-              <p>{t('Explore room moves for fictional bookings. The original assignments stay intact.',
-                '架空の予約を使って部屋の変更案を確認できます。元の配室はそのままです。')}</p>
-            </details>
             {scenario && (
               <>
                 <label className="select-control case-control">
@@ -117,11 +111,11 @@ function Desk() {
                   </select>
                   <ChevronDown size={15} aria-hidden="true" />
                 </label>
-                <button type="button" className="button button-quiet graph-button" onClick={() => setShowGraph(true)}>
-                  <Network size={16} /> {t('View graph', 'グラフを表示')}
-                </button>
                 <button type="button" className="button button-quiet reset-button" onClick={() => pick('01')}>
                   <RotateCcw size={16} /> {t('Reset demo', 'デモをリセット')}
+                </button>
+                <button type="button" className="button button-quiet graph-button" onClick={() => setShowGraph(true)}>
+                  <Network size={16} /> {t('View graph', 'グラフを表示')}
                 </button>
               </>
             )}
@@ -191,13 +185,10 @@ function Desk() {
             ) : <><LoaderCircle size={20} className="spin" /> {t('Opening the front desk…', 'フロント画面を読み込み中…')}</>}
           </section>
         )}
-
-        {scenario && <footer className="workspace-footer">
-          <span><i className="dot green" /> {t('Fictional property · One night', '架空のホテル · 1泊分')}</span>
-        </footer>}
       </main>
-      {showGraph && <GraphDialog analysis={analysis} busy={Boolean(stage)} close={() => setShowGraph(false)}
-        analyze={() => find()} openEvidence={(name) => { setShowGraph(false); setOpenGuest(name); }} />}
+      {showGraph && scenario && <GraphDialog key={scenario.case_id} scenario={scenario} analysis={analysis}
+        busy={Boolean(stage)} problem={desk.problem} close={() => setShowGraph(false)}
+        analyze={() => { clearView(); desk.analyze(); }} openEvidence={(name) => { setShowGraph(false); setOpenGuest(name); }} />}
       {guest && scenario && (
         <EvidenceDrawer guest={guest} guests={scenario.reservations} evidence={evidence.get(guest.guest)}
           questions={analysis?.questions.filter((item) => item.guest === guest.guest) ?? []}

@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import { count, featureLabel, ordered } from './copy';
 import { localized, problemText, questionText, useLanguage } from './language';
 import type { Language } from './language';
-import { bathroomLabel } from './RoomBoard';
+import { bathroomLabel, isAssignable } from './RoomBoard';
 import type { Analysis, Exclusion, Feature, Problem, Scenario, Stage } from './types';
 
 interface Props {
@@ -42,7 +42,7 @@ function Ready({ scenario, open }: Pick<Props, 'scenario' | 'open'>) {
   const occupants = new Set(scenario.reservations.map((item) => item.assigned_room));
   const closed = new Set(scenario.rooms.filter((room) => !room.available).map((room) => room.number));
   const displaced = scenario.reservations.filter((item) => closed.has(item.assigned_room));
-  const availableEmpty = scenario.rooms.filter((room) => room.available && !occupants.has(room.number));
+  const availableEmpty = scenario.rooms.filter((room) => isAssignable(room) && !occupants.has(room.number));
   const guest = displaced[0];
   const empty = availableEmpty[0];
   const guestName = guest ? name(guest.guest) : '';
@@ -75,8 +75,8 @@ function statistics(result: Analysis, language: Language): string {
   return result.valid + ' of ' + result.checked + ' ' + (result.checked === 1 ? 'assignment' : 'assignments');
 }
 
-const featureNeed: Record<Feature, string> = { floor_9: 'the ninth floor', bathtub: 'a bathtub' };
-const guaranteeLabel: Record<Feature, string> = { floor_9: 'ninth-floor', bathtub: 'bathtub' };
+const featureNeed: Record<Feature, string> = { floor_3: 'the third floor', floor_9: 'the ninth floor', bathtub: 'a bathtub' };
+const guaranteeLabel: Record<Feature, string> = { floor_3: 'third-floor', floor_9: 'ninth-floor', bathtub: 'bathtub' };
 
 function Feasible({ result, scenario, compare, toggleCompare, open }: {
   result: Analysis; scenario: Scenario; compare: boolean; toggleCompare: () => void; open: (guest: string) => void;
@@ -139,6 +139,7 @@ function ExclusionDetail({ item, scenario }: { item: Exclusion; scenario: Scenar
   const { t, name, list, language } = useLanguage();
   const room = scenario.rooms.find((room) => room.number === item.room);
   if (!room) return null;
+  const status = room.occupied ? t('Occupied', '利用中') : !room.available ? t('Out of service', '使用停止') : '';
   const reasons = (Object.keys(featureNeed) as Feature[]).flatMap((feature) => {
     const guests = item.misses.filter((miss) => miss.feature === feature).map((miss) => name(miss.guest));
     return guests.length ? [t(list(guests) + ' ' + (guests.length === 1 ? 'needs ' : 'need ') + featureNeed[feature] + '.',
@@ -147,7 +148,7 @@ function ExclusionDetail({ item, scenario }: { item: Exclusion; scenario: Scenar
   return (
     <div className="exclusion-copy">
       <strong>{t('Room ' + room.number, room.number + '号室')}</strong>
-      <span>{t('Floor ' + room.floor, room.floor + '階')} · {bathroomLabel(room.bathroom, language)}{!item.available && ' · ' + t('Out of service', '使用停止')}</span>
+      <span>{t('Floor ' + room.floor, room.floor + '階')} · {bathroomLabel(room.bathroom, language)}{status && ' · ' + status}</span>
       {reasons.length > 0 && <p>{reasons.join(language === 'en' ? ' ' : '')}</p>}
     </div>
   );
@@ -263,8 +264,7 @@ export function Decision(props: Props) {
       <header className="panel-header">
         <div className="panel-heading">
           <span className="panel-icon"><ClipboardCheck size={20} /></span>
-          <div><h2 id="decision-heading">{t('Tonight’s decision', '配室の提案')}</h2>
-            <p>{t('Room reassignment preview', '客室変更のプレビュー')}</p></div>
+          <h2 id="decision-heading">{t('Tonight’s decision', '配室の提案')}</h2>
         </div>
         <div className="analysis-actions">
           {runUncached && (

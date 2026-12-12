@@ -140,7 +140,7 @@ export function useDesk() {
   }
 
   function toggleRoom(number: string) {
-    if (!scenario) return;
+    if (!scenario || scenario.rooms.find((room) => room.number === number)?.occupied) return;
     const rooms = scenario.rooms.map((room) => room.number === number ? { ...room, available: !room.available } : room);
     const next = { ...scenario, rooms };
     invalidate();

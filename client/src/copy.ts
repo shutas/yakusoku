@@ -2,6 +2,7 @@ import type { Bilingual, Language } from './language';
 import type { Event, Feature, Source, State } from './types';
 
 export const featureLabel: Record<Feature, Bilingual> = {
+  floor_3: ['Third floor', '3階'],
   floor_9: ['Ninth floor', '9階'],
   bathtub: ['Bathtub', 'バスタブ付き'],
 };
@@ -44,6 +45,10 @@ export const conditionalReply = 'ご希望として承りました。当日の�
 export const guaranteedReply = 'バスタブ付きのお部屋を確約いたします。';
 
 const englishTranslations = new Map([
+  ['できれば3階のお部屋をお願いできますか。', 'Could I have a room on the third floor if possible?'],
+  ['3階のお部屋を確約いたします。', 'We guarantee a room on the third floor.'],
+  ['3階をご希望とのこと、承りました。空室状況によっては別の階になる場合がございます。',
+    'We have noted your third-floor preference. Depending on availability, your room may be on another floor.'],
   ['できれば9階のお部屋をお願いできますか。', 'Could I have a room on the ninth floor if possible?'],
   ['9階のお部屋を確約いたします。', 'We guarantee a room on the ninth floor.'],
   ['9階をご希望とのこと、承りました。空室状況によっては別の階になる場合がございます。',

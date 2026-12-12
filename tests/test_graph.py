@@ -47,11 +47,12 @@ def test_live_neo4j_parity_evidence_reopen_and_rollback(monkeypatch):
                 assert result["sources"]["matching"] == "neo4j", "The real provider must handle each resolved case."
                 snapshot = result["graph"]
                 nodes = {node["id"]: node for node in snapshot["nodes"]}
-                assert len(nodes) == 9 + sum(len(guest.messages) for guest in scenario.reservations) + len(result["commitments"])
+                assert len(nodes) == 11 + sum(len(guest.messages) for guest in scenario.reservations) + len(result["commitments"])
                 assert all(node_id.isdigit() for node_id in nodes)
-                assert {(node["room"], node["available"]) for node in nodes.values() if node["kind"] == "room"} == {
-                    (room.number, room.available) for room in scenario.rooms
+                assert {(node["room"], node["available"], node["occupied"]) for node in nodes.values() if node["kind"] == "room"} == {
+                    (room.number, room.available, room.occupied) for room in scenario.rooms
                 }
+                assert not any({"101", "201"} & set(rooms) for rooms in result["eligible"].values())
                 assert {
                     (nodes[edge["from"]]["guest"], nodes[edge["to"]]["room"])
                     for edge in snapshot["edges"] if edge["kind"] == "TENTATIVELY_IN"
@@ -62,13 +63,13 @@ def test_live_neo4j_parity_evidence_reopen_and_rollback(monkeypatch):
                 } == {(item["guest"], item["feature"], index)
                       for item in result["commitments"] for index in item["messages"]}
                 if result["plan"]:
-                    features = {room.number: (room.floor, room.bathroom, room.available) for room in scenario.rooms}
+                    features = {room.number: room for room in scenario.rooms}
                     assert len(set(result["plan"].values())) == 3
-                    assert all(features[room][2] for room in result["plan"].values())
+                    assert all(features[room].available and not features[room].occupied for room in result["plan"].values())
                     for fact in result["commitments"]:
                         if fact["state"] == "guaranteed":
-                            floor, bathroom, _ = features[result["plan"][fact["guest"]]]
-                            assert floor == 9 if fact["feature"] == "floor_9" else bathroom == "bathtub"
+                            room = features[result["plan"][fact["guest"]]]
+                            assert room.floor == 3 if fact["feature"] == "floor_3" else room.bathroom == "bathtub"
 
             assert len(set(run_ids)) == len(run_ids) == 8
             connector = app.state.graph

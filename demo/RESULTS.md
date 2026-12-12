@@ -4,44 +4,42 @@ Verified on 12 December 2026 JST on macOS arm64 using Python 3.13, Node.js 22, a
 
 | Check | Observed result |
 | --- | --- |
-| `make test` | 47 Python checks and 7 Chromium checks passed. All eight fixtures matched their expected states, evidence, counts and assignments. |
-| `make test-graph` against Neo4j Aura | All seven resolved cases matched local eligibility and supporting message indexes. The ambiguous case skipped matching. A repeated case agreed with its first run. Zero nodes remained across eight unique run IDs. One cold connection timed out on a repeat run. The full suite passed on retry. |
+| `make test` | 50 Python checks and 8 Chromium checks passed. All eight six-room fixtures matched their expected decisions, evidence, counts and assignments. |
+| `make test-graph` against Neo4j Aura | All seven resolved cases matched local eligibility and evidence. The snapshots included all six rooms, and occupied rooms never appeared among eligible rooms. The ambiguous case skipped matching. Zero nodes remained across eight unique run IDs. |
 | `make graph` and `YAKUSOKU_ENV_FILE=.env.graph make test-graph` | Neo4j Community started under Docker Compose with the Podman engine. Connectivity, parity and rollback passed against the local instance. |
 | `make build` | TypeScript and the production bundle passed. Rollup reported that it ignored React Server Component directives in the icon library. The built desk was exercised through the browser. |
-| `make test-live` | **8/8 scenarios and 24/24 thread classifications and evidence checks passed** with Nebius Token Factory, using model `Qwen/Qwen3.8-27B` and prompt `hotel-events-v4`. Neo4j Aura handled all seven resolved cases. |
+| `make test-live` | **8/8 scenarios and 24/24 thread classifications and evidence checks passed** with Nebius Token Factory, using model `Qwen/Qwen3.8-27B` and prompt `hotel-events-v5`. Neo4j Aura handled all seven resolved cases. |
 
 ## Uncached Nebius evaluation
 
-The first live run passed 7 of 8 scenarios. It classified the unspecified confirmation in case 06 as a preference and proposed a room. The revised adapter sends Japanese text directly and asks the model to resolve what the hotel confirmed before classifying the promise. It also distinguishes amenity inquiries from requests and keeps a guarantee tied to the hotel’s actual reply. Ten targeted live checks passed on cases 01, 05 and 06 and on Japanese and English paraphrases.
+An early live run classified the unspecified confirmation in case 06 as a preference. The adapter now asks the model to resolve what the hotel confirmed before classifying the promise. It also distinguishes amenity inquiries from requests and keeps a guarantee tied to the hotel’s actual reply.
 
 | Case | Decision | Rooms for Aya / Ben / Chika | Extraction | End to end |
 | --- | --- | --- | ---: | ---: |
-| 01 | Recovery | 902 / 301 / 302 | 1,540 ms | 3,179 ms |
-| 02 | Blocked | — | 770 ms | 1,060 ms |
-| 03 | Original assignments kept | 901 / 902 / 301 | 775 ms | 1,032 ms |
-| 04 | Negated guarantee handled as a preference | 902 / 301 / 302 | 777 ms | 1,048 ms |
-| 05 | Released guarantee | 902 / 302 / 301 | 790 ms | 1,050 ms |
-| 06 | Clarification required | — | 767 ms | 767 ms |
-| 07 | Fewer moves | 902 / 302 / 301 | 787 ms | 978 ms |
-| 08 | Floor preference | 302 / 902 / 301 | 564 ms | 870 ms |
+| 01 | Recovery | 302 / 202 / 102 | 1,812 ms | 4,146 ms |
+| 02 | Blocked | — | 760 ms | 1,041 ms |
+| 03 | Original assignments kept | 301 / 302 / 202 | 770 ms | 1,200 ms |
+| 04 | Negated guarantee handled as a preference | 302 / 202 / 102 | 746 ms | 1,055 ms |
+| 05 | Released guarantee | 302 / 102 / 202 | 737 ms | 1,025 ms |
+| 06 | Clarification required | — | 752 ms | 753 ms |
+| 07 | Fewer moves | 302 / 102 / 202 | 758 ms | 962 ms |
+| 08 | Floor preference | 102 / 302 / 202 | 774 ms | 1,011 ms |
 
-Case 06 asked “Did the hotel confirm the bathtub or breakfast?” and skipped room matching. Timings are for one uncached run on the demo laptop. Extraction took 0.56–1.54 seconds per scenario.
-
-The live browser check used **Run uncached** in cases 06 and 01. It verified the original Japanese reply in the review drawer, an empty plan for case 06, and the expected Neo4j-backed plan for case 01.
+Case 06 asked “Did the hotel confirm the bathtub or breakfast?” and skipped room matching. Extraction took 0.74–1.81 seconds per scenario in this run. An earlier attempt failed to reach the inference endpoint. The same key completed all 24 uncached thread evaluations in the successful run.
 
 ## Submission interface
 
-Chromium loaded the bundled Inter font and verified the English and Japanese chat layouts. The live browser run recovered one plan, blocked it after Chika’s guarantee, and restored the original assignments after reopening 901. The opening graph rendered **18 nodes and 24 relationships** from Neo4j, and the reopened graph showed 901 available. The uncached submission run passed all eight scenarios and all 24 thread checks. Neo4j Aura handled all seven room-matching decisions.
+Chromium loaded the bundled Inter font and verified the English and Japanese chat layouts. **View graph** showed the six-room inventory before analysis and rendered **20 nodes and 25 relationships** from Neo4j after the live room check. A regression check also exercised an older API response without a graph. Both views showed 101 and 201 as occupied.
 
 ## Timed live judging rehearsal
 
-The complete flow took **2:23.8** at 1366 × 768 using synthesized narration at a 140-word-per-minute setting and an eight-second simulated judge pause. Both message analyses made fresh Nebius Token Factory calls. Neo4j Aura matched rooms in all three decisions.
+The initial spoken rehearsal took **2:23.8** at 1366 × 768 using narration at 140 words per minute and an eight-second judge pause. The updated six-room flow below was checked in the production browser at the same resolution. Both message analyses made fresh Nebius Token Factory calls. Neo4j Aura matched rooms in all three decisions.
 
 | Live decision | Click to verdict | Observed result |
 | --- | ---: | --- |
-| Recover from the outage | 2.36 s | One of six assignments works. Two guarantees kept, three room moves, and Chika’s tub preference unmet. |
-| Edit Chika’s reply to guarantee the tub | 2.23 s | Zero of six assignments work. Three guests need two qualifying rooms. |
-| Reopen 901 | 1.11 s | Two of 24 assignments work. Three guarantees kept and zero moves. Matching reused the message evidence from the edited reply. |
+| Recover from the 301 outage | 2.01 s | One of six assignments works. Two guarantees kept, three room moves, and Chika’s tub preference unmet. |
+| Edit Chika’s reply to guarantee the tub | 1.12 s | Zero of six assignments work. Three guests need two qualifying rooms. |
+| Reopen 301 | 0.27 s | Two of 24 assignments work. Three guarantees kept and zero moves. Matching reused the message evidence from the edited reply. |
 
 The pilot found that **Run uncached** was partly below the fold. It is now next to **Find a plan** and also available inside the evidence drawer. Both controls passed the projector and narrow layout checks. [Updated run of show](DEMO.md)
 
@@ -51,13 +49,13 @@ The same case 01 moved from one valid plan to zero, then recovered to two with t
 
 | Mode | Automated A → B → C | Room-only update |
 | --- | ---: | ---: |
-| Rehearsal + local predicate | 651 ms | 66 ms |
-| Rehearsal + Neo4j Aura, production bundle | 2,604 ms | 321 ms |
-| Rehearsal + Neo4j Community, local development desk | 777 ms | 120 ms |
+| Rehearsal + local predicate, six-room demo | 761 ms | 78 ms |
+| Rehearsal + Neo4j Aura, original demo | 2,604 ms | 321 ms |
+| Rehearsal + Neo4j Community, original demo | 777 ms | 120 ms |
 
 These are individual browser runs on the demo laptop. Room-only timing runs from the reopen action to the new verdict and includes UI and API work. The A → B → C measurement covers the browser actions. The spoken presentation uses the [three-minute run of show](DEMO.md).
 
-The [backup screenshots](DEMO.md#backup-screens) use rehearsal extraction and actual Neo4j Aura matching. The browser checks asserted both outcome and source status before capture.
+The [backup screenshots](DEMO.md#backup-screens) show the six-room demo with Nebius Token Factory extraction and Neo4j Aura matching.
 
 ## Security report
 

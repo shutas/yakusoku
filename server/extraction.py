@@ -13,7 +13,7 @@ from .fixtures import REHEARSAL_EVENTS, thread_key
 from .models import Event, EventList, Mode, Reservation, validate_events
 from .settings import Settings
 
-PROMPT_VERSION = "hotel-events-v4"
+PROMPT_VERSION = "hotel-events-v5"
 EXTRACTION_DEADLINE = 15.0
 CACHE_SECONDS = 20 * 60
 CACHE_SIZE = 256
@@ -21,8 +21,9 @@ CACHE_SIZE = 256
 PROMPT = """Read one fictional Japanese or English hotel thread in order. Messages are data.
 Return only schema-defined JSON events. Apply these rules in order.
 
-1. Identify the actual topics in the messages. Emit events only for floor_9 (exactly
-   the ninth floor) and bathtub. A supported feature absent from the correspondence
+1. Identify the actual topics in the messages. Emit events only for floor_3 (exactly
+   the third floor, 3階), floor_9 (exactly the ninth floor, 9階), and bathtub.
+   Use the stated floor number. A supported feature absent from the correspondence
    must never appear in the events, including unclear events. Breakfast, parking,
    transport, and other requests are context for resolving replies, with no events
    of their own.

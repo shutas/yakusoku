@@ -13,9 +13,9 @@ make setup
 make dev
 ```
 
-Open the [front desk](http://127.0.0.1:5173). Start with scenario 01 and choose **Find a plan**. Inspect Chika’s message, select **Use guaranteed reply**, and run again. Turn room 901 back on to test the new guarantee against the same tentative assignments.
+Open the [front desk](http://127.0.0.1:5173). Start with scenario 01 and choose **Find a plan**. Inspect Chika’s message, select **Use guaranteed reply**, and run again. Turn room 301 back on to test the new guarantee against the same tentative assignments.
 
-The menu bar switches the desk and booking chat between English and Japanese. The supplied threads include translations in both directions. Inside a chat, viewing the original switches the desk to the source language. **Booking preview** marks the fictional desk and keeps the original room assignments as the baseline.
+The menu bar switches the desk and booking chat between English and Japanese. The supplied threads include translations in both directions. Inside a chat, viewing the original switches the desk to the source language.
 
 Make a production bundle with `make build`, then run `make serve` and open the [local production desk](http://127.0.0.1:8000). The API serves the built assets. Both launch modes bind to loopback. After installation, `YAKUSOKU_OFFLINE=1 make dev` forces rehearsal extraction and local room matching with no external connections.
 
@@ -43,7 +43,7 @@ flowchart LR
 
 The reducer distinguishes requests, conditions, guarantees, release requests, acknowledgements, and ambiguity. The solver checks all possible assignments and ranks valid ones by fewest changes, then fewest missed preferences, then room numbers in guest-name order. If none work, it finds the smallest group whose combined eligible rooms cannot cover its guests. A rehearsal result comes from human-labeled messages matched by exact thread content.
 
-Neo4j relates guests, tentative rooms, requirements, room features, and evidence indexes for a single run. A Cypher query returns eligible rooms, supporting message indexes, and a snapshot of the run’s nodes and relationships. The server checks eligibility against local rules and rolls back the graph transaction after materializing the result. After a Neo4j-backed room check, choose **View graph** to explore the snapshot or open a guest’s chat from the graph.
+Neo4j relates guests, tentative rooms, requirements, room features, and evidence indexes for a single run. A Cypher query returns eligible rooms, supporting message indexes, and a snapshot of the run’s nodes and relationships. The server checks eligibility against local rules and rolls back the graph transaction after materializing the result. Choose **View graph** to explore the current room board and open a guest’s chat. A Neo4j-backed room check updates the graph with a recorded snapshot. Checks without a snapshot keep the labeled local graph available.
 
 Live extraction sends one synthetic thread at a time, using guest and hotel speaker labels and numbered messages. Graph matching sends fictional guest names, room attributes, commitment states, and message indexes. The original correspondence remains on the desk during graph queries. The app keeps analysis in memory and starts from the scenario fixtures after reload.
 
@@ -60,4 +60,4 @@ Keio describes hotel staff reading free-text booking requests, including high-fl
 
 ## Scope
 
-The demo covers one fictional property, one night, one room category, three arrivals, and four rooms. It reasons about a ninth-floor room and a bathtub. Edits retain the original text. A message outside the supplied translations is available in its source language. An edited message requires live extraction unless it exactly matches a rehearsal sample. Plans are previews for fictional bookings.
+The demo covers one fictional property, one night, three arrivals, and six rooms across three floors. Rooms 101 and 201 have checked-in guests and stay out of the room pool. The scenario reasons about a third-floor room and a bathtub. Edits retain the original text. A message outside the supplied translations is available in its source language. An edited message requires live extraction unless it exactly matches a rehearsal sample. Plans are previews for fictional bookings.

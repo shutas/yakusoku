@@ -1,4 +1,4 @@
-import { Bath, CircleAlert, DoorClosed, DoorOpen, LayoutGrid, ShowerHead } from 'lucide-react';
+import { Bath, CircleAlert, DoorClosed, DoorOpen, LayoutGrid, Lock, ShowerHead } from 'lucide-react';
 import { useLanguage } from './language';
 import type { Language } from './language';
 import type { Analysis, Room, Scenario } from './types';
@@ -17,11 +17,16 @@ export function bathroomLabel(bathroom: Room['bathroom'], language: Language) {
   return bathroom === 'bathtub' ? 'Bathtub' : 'Shower only';
 }
 
+export function isAssignable(room: Room) {
+  return room.available && !room.occupied;
+}
+
 export function RoomBoard({ scenario, decision, compare, inspectedRoom, toggleRoom, inspectRoom }: Props) {
   const { t, name, language } = useLanguage();
   const floors = [...new Set(scenario.rooms.map((room) => room.floor))].sort((a, b) => b - a);
-  const available = scenario.rooms.filter((room) => room.available).length;
-  const unavailable = scenario.rooms.length - available;
+  const available = scenario.rooms.filter(isAssignable).length;
+  const occupied = scenario.rooms.filter((room) => room.occupied).length;
+  const unavailable = scenario.rooms.length - available - occupied;
   const occupants = new Map(scenario.reservations.map(({ assigned_room, guest }) => [assigned_room, guest]));
   const proposed = compare && decision?.plan ? new Map(Object.entries(decision.plan).map(([guest, room]) => [room, guest])) : null;
   const conflict = decision?.conflict;
@@ -38,6 +43,7 @@ export function RoomBoard({ scenario, decision, compare, inspectedRoom, toggleRo
         </div>
         <div className="board-counts">
           <span><i className="dot green" />{t(available + ' available', '利用可能 ' + available + '室')}</span>
+          {occupied > 0 && <span><i className="dot occupied-dot" />{t(occupied + ' occupied', '利用中 ' + occupied + '室')}</span>}
           {unavailable > 0 && <span><i className="dot red" />{t(unavailable + ' out of service', '使用停止 ' + unavailable + '室')}</span>}
         </div>
       </header>
@@ -47,14 +53,15 @@ export function RoomBoard({ scenario, decision, compare, inspectedRoom, toggleRo
           <div className="floor-row" key={floor}>
             <div className="floor-label">{language === 'en' && 'Floor'} <strong>{floor}</strong>{language === 'ja' && '階'}</div>
             <div className="floor-rooms">
-              {scenario.rooms.filter((room) => room.floor === floor).map((room) => {
+              {scenario.rooms.filter((room) => room.floor === floor)
+                .sort((left, right) => left.number.localeCompare(right.number, 'en')).map((room) => {
                 const guest = occupants.get(room.number);
                 const nextGuest = proposed?.get(room.number);
                 const BathIcon = room.bathroom === 'bathtub' ? Bath : ShowerHead;
                 const qualifies = conflict?.rooms.includes(room.number);
                 const canInspect = decision?.exclusions.some((item) => item.room === room.number);
                 return (
-                  <article className={'room-card' + (room.available ? '' : ' unavailable') +
+                  <article className={'room-card' + (room.occupied ? ' occupied' : room.available ? '' : ' unavailable') +
                     (qualifies ? ' qualifies' : '') + (inspectedRoom === room.number ? ' inspected' : '')}
                     key={room.number} aria-label={t('Room ' + room.number, room.number + '号室')}>
                     <div className="room-top">
@@ -65,23 +72,29 @@ export function RoomBoard({ scenario, decision, compare, inspectedRoom, toggleRo
                           {room.number}
                         </button>
                       ) : <span className="room-number">{room.number}</span>}
-                      <button type="button" className="room-switch" role="switch" aria-checked={room.available}
-                        aria-label={t('Room ' + room.number + ' in service', room.number + '号室を利用可能にする')}
-                        onClick={() => toggleRoom(room.number)}>
-                        <span className="switch-thumb" />
-                      </button>
+                      {room.occupied ? (
+                        <span className="occupied-lock" title={t('Guest checked in', 'チェックイン済み')}><Lock size={15} /></span>
+                      ) : (
+                        <button type="button" className="room-switch" role="switch" aria-checked={room.available}
+                          aria-label={t('Room ' + room.number + ' in service', room.number + '号室を利用可能にする')}
+                          onClick={() => toggleRoom(room.number)}>
+                          <span className="switch-thumb" />
+                        </button>
+                      )}
                     </div>
                     <div className="room-meta">
                       <span className="bath"><BathIcon size={15} />{bathroomLabel(room.bathroom, language)}</span>
-                      {room.available ? <span className="in-label">{t('In service', '利用可能')}</span>
+                      {room.occupied ? <span className="occupied-label">{t('Occupied', '利用中')}</span> :
+                        room.available ? <span className="in-label">{t('In service', '利用可能')}</span>
                         : <span className="out-label"><CircleAlert size={13} />{t('Out of service', '使用停止')}</span>}
                     </div>
                     <div className="room-occupancy">
-                      {guest ? <DoorClosed size={14} /> : <DoorOpen size={14} />}
-                      <span>{guest ? <><b>{name(guest)}</b><span className="occupancy-note"> · {t('Tentative', '仮配室')}</span></> : t('Empty', '空室')}</span>
+                      {guest || room.occupied ? <DoorClosed size={14} /> : <DoorOpen size={14} />}
+                      <span>{room.occupied ? t('Guest checked in', 'チェックイン済み') : guest
+                        ? <><b>{name(guest)}</b><span className="occupancy-note"> · {t('Tentative', '仮配室')}</span></> : t('Empty', '空室')}</span>
                       {qualifies && <span className="room-qualifies">{t('In conflict', '希望が競合')}</span>}
                     </div>
-                    {proposed && <div className="room-proposal">{t('Proposed', '提案')} <b>{nextGuest ? name(nextGuest) : t('Empty', '空室')}</b></div>}
+                    {proposed && !room.occupied && <div className="room-proposal">{t('Proposed', '提案')} <b>{nextGuest ? name(nextGuest) : t('Empty', '空室')}</b></div>}
                   </article>
                 );
               })}

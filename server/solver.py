@@ -21,7 +21,7 @@ def solve(scenario: Scenario, commitments: list[Commitment], eligible: Eligibili
 
     original = {guest.guest: guest.assigned_room for guest in scenario.reservations}
     guests = sorted(original)
-    available = {room.number: room_features(room) for room in scenario.rooms if room.available}
+    available = {room.number: room_features(room) for room in scenario.rooms if room.assignable}
     guarantees = [item for item in commitments if item.state == "guaranteed"]
     requests = [item for item in commitments if item.state == "requested"]
 
@@ -63,15 +63,15 @@ def inspect_exclusions(scenario: Scenario, commitments: list[Commitment], confli
             {"guest": item.guest, "feature": item.feature} for item in commitments
             if item.state == "guaranteed" and item.guest in conflict["guests"] and item.feature not in features
         ]
-        if not room.available or misses:
-            exclusions.append({"room": room.number, "available": room.available, "misses": misses})
+        if not room.assignable or misses:
+            exclusions.append({"room": room.number, "available": room.assignable, "misses": misses})
     return exclusions
 
 
 def reopening_suggestion(scenario: Scenario, commitments: list[Commitment]) -> dict | None:
     # Try each individually. Never change the tentative assignments or the caller's room board.
-    for room in sorted(scenario.rooms, key=lambda room: (room.number != "901", room.number)):
-        if not room.available:
+    for room in sorted(scenario.rooms, key=lambda room: room.number):
+        if not room.available and not room.occupied:
             inventory = [item.model_copy(update={"available": True}) if item.number == room.number else item
                          for item in scenario.rooms]
             candidate = scenario.model_copy(update={"rooms": inventory})

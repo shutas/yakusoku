@@ -2,15 +2,15 @@
 
 ## Before the clock
 
-Start the live desk with `make dev` and open [Yakusoku](http://127.0.0.1:5173). Select **01 · Room outage** and choose **Reset demo**. Confirm that 901 is out of service, 302 is empty, and the status shows **Live · Nebius Token Factory** and **Neo4j ready**. Keep the room board and decision panel in view.
+Start the live desk with `make dev` and open [Yakusoku](http://127.0.0.1:5173). Select **01 · Room outage** and choose **Reset demo**. Confirm that 301 is out of service, 102 is empty, and 101 and 201 are occupied. Check **Live · Nebius Token Factory** and **Neo4j ready**. Keep the room board and decision panel in view.
 
 ## Run of show
 
 ### 0:00 · Start at the front desk
 
-Point first to **901** and then to the **Empty** label on **302**.
+Point first to **301** and then to the **Empty** label on **102**.
 
-> It’s nearly check-in at Aoyama House. Room nine-oh-one has gone out of service, and Aya is about to arrive. Room three-oh-two is empty. At a busy front desk, that looks like the obvious move. Before I offer it to Aya, I need to know what the hotel promised her.
+> It’s nearly check-in at Aoyama House. Room 301 has gone out of service, and Aya is about to arrive. Two rooms already have checked-in guests, but 102 is empty. Before I offer it to Aya, I need to know what the hotel promised her.
 
 ### 0:17 · Find the one valid move sequence
 
@@ -20,13 +20,13 @@ In **Tonight’s decision**, choose **Run uncached**. Let the analysis run while
 
 When **Valid room plan** appears, point to **1 of 6**, the three moves, and the amber preference notice.
 
-> Only one of six assignments keeps both guarantees. Aya goes to nine-oh-two, Ben takes three-oh-one, and Chika takes three-oh-two. Ben still gets his guaranteed bathtub, and Chika’s unmet bathtub preference stays visible.
+> Only one of six assignments keeps both guarantees. Aya goes to 302, Ben takes 202, and Chika takes 102. Ben still gets his guaranteed bathtub, and Chika’s unmet bathtub preference stays visible.
 
 ### 0:44 · Show the original promise
 
 Open **Aya’s messages**. Point to the hotel’s reply on the right and its guarantee label. Select **English translation · View original** if the judge asks to see the Japanese. Choose **英訳を表示** to return to English, then choose **Back to desk**.
 
-> Here’s the hotel’s reply. We can switch to the original Japanese at any time. The hotel guaranteed Aya the ninth floor. Room three-oh-two is on the third floor. That’s why the obvious move would break a promise.
+> Here’s the hotel’s reply. We can switch to the original Japanese at any time. The hotel guaranteed Aya the third floor. Room 102 is on the first floor. That’s why the obvious move would break a promise.
 
 ### 0:58 · Change Chika’s reply
 
@@ -44,15 +44,15 @@ Choose **Run uncached** in the drawer. The desk closes the drawer and returns to
 
 ### 1:32 · Explain the shortfall
 
-Point to **Shortfall of 1**, the qualifying rooms, and the explanation for **302**.
+Point to **Shortfall of 1**, the qualifying rooms, and the explanation for **102**. Select **201** in the room explanation panel when you mention the checked-in guest.
 
-> Now there is no valid plan. Aya can only use nine-oh-two. Ben and Chika both need a bathtub, so they can use three-oh-one or nine-oh-two. Three guests are competing for two qualifying rooms. The empty room is on the third floor and has a shower. It satisfies none of those guarantees.
+> Now there is no valid plan. Aya can only use 302. Ben and Chika both need a bathtub, so they can use 202 or 302. Three guests are competing for two qualifying rooms. Room 201 has a bathtub and a checked-in guest, so it stays occupied.
 
-### 1:51 · Reopen 901
+### 1:51 · Reopen 301
 
-> Maintenance has cleared room nine-oh-one. I’ll switch it back on.
+> Maintenance has cleared room 301. I’ll switch it back on.
 
-Turn on **Room 901 in service** on the room board. The plan updates automatically.
+Turn on **Room 301 in service** on the room board. The plan updates automatically.
 
 > The desk already has the message evidence, so this time it only checks the rooms.
 

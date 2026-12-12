@@ -28,7 +28,9 @@ export function localized(pair: Bilingual, language: Language) {
 export function questionText(question: Question, language: Language) {
   if (language === 'en') return question.text;
   const guest = japaneseNames.get(question.guest) ?? question.guest;
-  const feature = question.feature === 'bathtub' ? 'バスタブ付きの客室' : '9階の客室';
+  const feature = {
+    bathtub: 'バスタブ付きの客室', floor_3: '3階の客室', floor_9: '9階の客室',
+  }[question.feature];
   switch (question.reason) {
     case 'bathtub_or_breakfast': return 'ホテルが確約したのは、バスタブ付きの客室と朝食のどちらですか？';
     case 'pending_release': return `${guest}様が「${feature}は不要」と伝えたことを、ホテルは確認しましたか？`;

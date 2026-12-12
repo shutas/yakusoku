@@ -1,4 +1,4 @@
-export type Feature = 'floor_9' | 'bathtub';
+export type Feature = 'floor_3' | 'floor_9' | 'bathtub';
 export type Mode = 'live' | 'rehearsal';
 export type State = 'guaranteed' | 'requested' | 'released' | 'unclear';
 export type Source = 'live' | 'cached_live' | 'rehearsal';
@@ -9,6 +9,7 @@ export interface Room {
   floor: number;
   bathroom: 'bathtub' | 'shower_only';
   available: boolean;
+  occupied?: boolean;
 }
 
 export interface Message {
@@ -56,7 +57,7 @@ export type GraphNode = { id: string } & (
   | { kind: 'message'; guest: string; index: number }
   | { kind: 'commitment'; guest: string; feature: Feature; state: State }
   | { kind: 'feature'; feature: Feature }
-  | { kind: 'room'; room: string; floor: number; bathroom: Room['bathroom']; available: boolean }
+  | { kind: 'room'; room: string; floor: number; bathroom: Room['bathroom']; available: boolean; occupied?: boolean }
 );
 
 export interface GraphEdge {

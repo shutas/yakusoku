@@ -1,10 +1,11 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ArrowRight, House, Link2, MessageSquareText, Network, ShieldCheck, UserRound, X } from 'lucide-react';
 import { featureLabel, stateLabel } from './copy';
-import { localized, useLanguage } from './language';
+import { localized, problemText, useLanguage } from './language';
 import type { Bilingual } from './language';
 import { bathroomLabel } from './RoomBoard';
-import type { Analysis, GraphEdge, GraphNode, GraphSnapshot } from './types';
+import { deskGraph } from './roomGraph';
+import type { Analysis, GraphEdge, GraphNode, GraphSnapshot, Problem, Scenario } from './types';
 
 const lanes = [
   { kind: 'message', label: ['Messages', 'メッセージ'], Icon: MessageSquareText },
@@ -24,17 +25,20 @@ const relations: Record<GraphEdge['kind'], Bilingual> = {
 };
 
 interface Props {
+  scenario: Scenario;
   analysis: Analysis | null;
   busy: boolean;
+  problem: Problem | null;
   close: () => void;
   analyze: () => void;
   openEvidence: (guest: string) => void;
 }
 
-export function GraphDialog({ analysis, busy, close, analyze, openEvidence }: Props) {
-  const { t } = useLanguage();
+export function GraphDialog({ scenario, analysis, busy, problem, close, analyze, openEvidence }: Props) {
+  const { language, t } = useLanguage();
   const dialog = useRef<HTMLDialogElement>(null);
-  const snapshot = analysis?.graph;
+  const fromNeo4j = Boolean(analysis?.graph && analysis.sources.matching === 'neo4j');
+  const snapshot = useMemo(() => analysis?.graph ?? deskGraph(scenario, analysis?.commitments ?? []), [analysis, scenario]);
   useEffect(() => {
     const element = dialog.current;
     element?.showModal();
@@ -55,23 +59,27 @@ export function GraphDialog({ analysis, busy, close, analyze, openEvidence }: Pr
           <span className="panel-icon"><Network size={21} /></span>
           <div>
             <h2 id="graph-heading">{t('Room graph', '配室グラフ')}</h2>
-            <p>{snapshot ? t('Neo4j · Latest room check', 'Neo4j · 最新の配室照合') : t('Guest and room relationships', '宿泊者と客室のつながり')}</p>
+            <p>{fromNeo4j ? t('Neo4j · Latest room check', 'Neo4j · 最新の配室照合')
+              : t('Current room board and booking evidence', '現在の客室と予約の根拠')}</p>
           </div>
         </div>
         <button type="button" className="icon-button" aria-label={t('Close graph', 'グラフを閉じる')} onClick={dismiss}><X size={21} /></button>
       </header>
-      {snapshot ? <GraphContent key={analysis.revision} snapshot={snapshot} eligible={analysis.eligible} openEvidence={openEvidence} /> : (
-        <div className="graph-empty">
-          <span className="panel-icon"><Network size={20} /></span>
-          <p>{busy ? t('Checking room assignments…', '配室を照合中…')
-            : analysis?.status === 'review' ? t('Clarify the booking messages to run room matching.', '予約メッセージを確認してから配室を照合してください。')
-              : analysis?.sources.matching === 'local'
-                ? t('Connect Neo4j and check the rooms again to load its graph.', 'Neo4jに接続し、再度配室を確認するとグラフを表示できます。')
-                : t('Find a plan to see the actual rooms, commitments, and messages connected in Neo4j.', '配室を確認すると、Neo4j上の客室・確約・メッセージの関係を表示できます。')}</p>
-          {!analysis && <button type="button" className="button button-primary" onClick={analyze} disabled={busy}>
-            {t('Find a plan', '配室を確認')} <ArrowRight size={16} />
-          </button>}
-        </div>
+      <GraphContent key={analysis?.revision ?? 'board'} snapshot={snapshot} fromNeo4j={fromNeo4j}
+        eligible={analysis?.eligible ?? null} openEvidence={openEvidence} />
+      {!analysis && (
+        <footer className="graph-footer">
+          {problem ? (
+            <>
+              <p role="alert">{problemText(problem, language)}</p>
+              <button type="button" className="button button-quiet" onClick={dismiss}>{t('Back to desk', 'フロントに戻る')}</button>
+            </>
+          ) : (
+            <button type="button" className="button button-primary" onClick={analyze} disabled={busy}>
+              {busy ? t('Checking room assignments…', '配室を照合中…') : t('Find a plan', '配室を確認')} <ArrowRight size={16} />
+            </button>
+          )}
+        </footer>
       )}
     </dialog>
   );
@@ -79,11 +87,12 @@ export function GraphDialog({ analysis, busy, close, analyze, openEvidence }: Pr
 
 interface GraphContentProps {
   snapshot: GraphSnapshot;
+  fromNeo4j: boolean;
   eligible: Analysis['eligible'];
   openEvidence: (guest: string) => void;
 }
 
-function GraphContent({ snapshot, eligible, openEvidence }: GraphContentProps) {
+function GraphContent({ snapshot, fromNeo4j, eligible, openEvidence }: GraphContentProps) {
   const { language, t, name } = useLanguage();
   const [selected, setSelected] = useState<string | null>(null);
   const nodes = new Map(snapshot.nodes.map((node) => [node.id, node]));
@@ -135,14 +144,19 @@ function GraphContent({ snapshot, eligible, openEvidence }: GraphContentProps) {
   }
   function note(node: GraphNode): string {
     if (node.kind === 'commitment') return localized(stateLabel[node.state], language);
-    if (node.kind === 'room') return node.available ? bathroomLabel(node.bathroom, language) : t('Out of service', '使用停止');
+    if (node.kind === 'room') {
+      if (node.occupied) return t('Occupied', '利用中');
+      return node.available ? bathroomLabel(node.bathroom, language) : t('Out of service', '使用停止');
+    }
     return '';
   }
 
   return (
     <div className="graph-content">
       <div className="graph-summary">
-        <span><i className="dot green" />{t('Recorded from Neo4j', 'Neo4jから取得')}</span>
+        <span><i className={'dot ' + (fromNeo4j ? 'green' : 'occupied-dot')} />
+          {fromNeo4j ? t('Recorded from Neo4j', 'Neo4jから取得') : t('Local room graph', 'ローカルの配室グラフ')}
+        </span>
         <span>{t(snapshot.nodes.length + ' nodes · ' + snapshot.edges.length + ' connections',
           'ノード ' + snapshot.nodes.length + '件 · 関係 ' + snapshot.edges.length + '件')}</span>
       </div>
@@ -162,7 +176,7 @@ function GraphContent({ snapshot, eligible, openEvidence }: GraphContentProps) {
               <h3><Icon size={14} />{localized(lane, language)}</h3>
               <div className="graph-lane-nodes">
                 {snapshot.nodes.filter((node) => node.kind === kind).map((node) => (
-                  <button type="button" className={`graph-node graph-node-${kind}${selected && neighbors.has(node.id) ? ' related' : ''}`}
+                  <button type="button" className={`graph-node graph-node-${kind}${node.kind === 'room' && node.occupied ? ' graph-node-occupied' : ''}${selected && neighbors.has(node.id) ? ' related' : ''}`}
                     data-graph-node={node.id} key={node.id} aria-pressed={selected === node.id}
                     onClick={() => setSelected(node.id)}>
                     <strong>{label(node)}</strong>
@@ -180,7 +194,8 @@ function GraphContent({ snapshot, eligible, openEvidence }: GraphContentProps) {
             <div className="graph-details-heading">
               <div>
                 <h3>{label(picked)}</h3>
-                {picked.kind === 'room' && <p>{t('Floor ' + picked.floor, picked.floor + '階')} · {bathroomLabel(picked.bathroom, language)}</p>}
+                {picked.kind === 'room' && <p>{t('Floor ' + picked.floor, picked.floor + '階')} · {bathroomLabel(picked.bathroom, language)}
+                  {picked.occupied && ' · ' + t('Guest checked in', 'チェックイン済み')}</p>}
               </div>
               {'guest' in picked && <button type="button" className="text-button" onClick={() => openEvidence(picked.guest)}>
                 <MessageSquareText size={15} />{t('Open booking chat', '予約の会話を表示')}

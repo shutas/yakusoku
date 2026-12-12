@@ -2,7 +2,8 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationInfo, field_validator
 
-Feature = Literal["floor_9", "bathtub"]
+Feature = Literal["floor_3", "floor_9", "bathtub"]
+FLOOR_FEATURES: dict[int, Feature] = {3: "floor_3", 9: "floor_9"}
 Bath = Literal["bathtub", "shower_only"]
 Mode = Literal["live", "rehearsal"]
 Kind = Literal["request", "conditional", "guarantee", "release", "ack_release", "unclear"]
@@ -19,6 +20,11 @@ class Room(StrictModel):
     floor: Annotated[int, Field(ge=-(2**31), le=2**31 - 1)]
     bathroom: Bath
     available: bool
+    occupied: bool = False
+
+    @property
+    def assignable(self) -> bool:
+        return self.available and not self.occupied
 
 
 class Message(StrictModel):
@@ -51,7 +57,7 @@ class Reservation(StrictModel):
 class Scenario(StrictModel):
     case_id: Annotated[str, Field(min_length=1, max_length=80)]
     stay: Annotated[str, Field(min_length=1, max_length=500)]
-    rooms: Annotated[list[Room], Field(min_length=4, max_length=4)]
+    rooms: Annotated[list[Room], Field(min_length=4, max_length=6)]
     reservations: Annotated[list[Reservation], Field(min_length=3, max_length=3)]
 
     @field_validator("rooms")
@@ -69,8 +75,12 @@ class Scenario(StrictModel):
         assigned = {guest.assigned_room for guest in guests}
         if len(assigned) != len(guests):
             raise ValueError("Each tentative booking must have a different room.")
-        if "rooms" in info.data and not assigned <= {room.number for room in info.data["rooms"]}:
-            raise ValueError("Every tentative booking must use a listed room.")
+        if "rooms" in info.data:
+            rooms = {room.number: room for room in info.data["rooms"]}
+            if not assigned <= rooms.keys():
+                raise ValueError("Every tentative booking must use a listed room.")
+            if any(rooms[number].occupied for number in assigned):
+                raise ValueError("An occupied room cannot hold a tentative booking.")
         return guests
 
 
@@ -96,7 +106,7 @@ class Event(StrictModel):
 
 
 class EventList(StrictModel):
-    events: Annotated[list[Event], Field(max_length=24)]
+    events: Annotated[list[Event], Field(max_length=36)]
 
 
 def validate_events(thread: Reservation, payload: object) -> tuple[Event, ...]:

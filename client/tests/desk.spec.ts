@@ -21,13 +21,23 @@ test('room outage, guarantee edit, and verified reopening use the same baseline'
     return route.abort();
   });
   await page.goto('/');
-  const switch901 = page.getByRole('switch', { name: 'Room 901 in service' });
+  const switch301 = page.getByRole('switch', { name: 'Room 301 in service' });
   const decision = page.getByRole('region', { name: 'Tonight’s decision' });
   const drawer = page.getByRole('dialog');
   const verifyStart = Date.now();
-  await expect(switch901).not.toBeChecked();
-  await expect(decision.getByRole('heading', { name: 'Can Aya take room 302?' })).toBeVisible();
-  await expect(page.getByRole('article', { name: 'Room 302' }).getByText('Empty')).toBeVisible();
+  await expect(switch301).not.toBeChecked();
+  await expect(page.getByRole('banner').getByRole('button')).toHaveText(['Reset demo', 'View graph']);
+  await expect(page.getByText(/Booking preview|Before check-in|Fictional property|Room reassignment preview/)).toHaveCount(0);
+  await expect(decision.getByRole('heading', { name: 'Can Aya take room 102?' })).toBeVisible();
+  await expect(page.getByRole('article', { name: 'Room 102' }).getByText('Empty')).toBeVisible();
+  const board = page.getByRole('region', { name: 'Room board' });
+  await expect(board.locator('.floor-row')).toHaveCount(3);
+  await expect(board.getByRole('article')).toHaveCount(6);
+  for (const number of ['101', '201']) {
+    const occupied = board.getByRole('article', { name: 'Room ' + number });
+    await expect(occupied.getByText('Occupied', { exact: true })).toBeVisible();
+    await expect(occupied.getByRole('switch')).toHaveCount(0);
+  }
   const opening = await decision.boundingBox();
   const rooms = await page.getByRole('region', { name: 'Room board' }).boundingBox();
   expect(opening && opening.y + opening.height).toBeLessThan(768);
@@ -37,7 +47,7 @@ test('room outage, guarantee edit, and verified reopening use the same baseline'
   await expect(decision.getByRole('heading', { name: 'Valid room plan' })).toBeVisible();
   await expect(decision.getByText('1 of 6 assignments keeps every guarantee.')).toBeVisible();
   await expect(decision.getByRole('list', { name: 'Proposed room assignments' }).locator('li')).toHaveCount(3);
-  for (const route of ['Room 901 to 902', 'Room 902 to 301', 'Room 301 to 302']) {
+  for (const route of ['Room 301 to 302', 'Room 302 to 202', 'Room 202 to 102']) {
     await expect(decision.locator('[aria-label="' + route + '"]')).toBeVisible();
   }
   await expect(decision.getByRole('button', { name: /Chika’s bathtub preference is unmet/ })).toBeVisible();
@@ -47,18 +57,18 @@ test('room outage, guarantee edit, and verified reopening use the same baseline'
     const graph = page.getByRole('dialog', { name: 'Room graph' });
     await expect(graph.getByText('Recorded from Neo4j')).toBeVisible();
     await graph.getByRole('button', { name: 'Aya', exact: true }).click();
-    await expect(graph.getByText('Eligible rooms · 902')).toBeVisible();
+    await expect(graph.getByText('Eligible rooms · 302')).toBeVisible();
     await expect(graph.locator('.graph-lines > path.highlight')).not.toHaveCount(0);
     await graph.getByRole('button', { name: 'Close graph' }).click();
   }
   await screenshot(page, 'a-recovery');
 
   await page.getByRole('button', { name: 'View Aya’s messages' }).click();
-  await expect(drawer.locator('.promise-line blockquote')).toHaveText('We guarantee a room on the ninth floor.');
+  await expect(drawer.locator('.promise-line blockquote')).toHaveText('We guarantee a room on the third floor.');
   await page.keyboard.press('Escape');
   await expect(drawer).toHaveCount(0);
   await decision.getByRole('button', { name: 'Compare with original' }).click();
-  await expect(page.getByRole('article', { name: 'Room 902' }).getByText('Proposed Aya')).toBeVisible();
+  await expect(page.getByRole('article', { name: 'Room 302' }).getByText('Proposed Aya')).toBeVisible();
 
   await decision.getByRole('button', { name: /Chika’s bathtub preference is unmet/ }).click();
   await expect(drawer.getByText('We have noted your preference. It depends on availability that day.')).toBeVisible();
@@ -70,30 +80,30 @@ test('room outage, guarantee edit, and verified reopening use the same baseline'
   await expect(decision.getByText('Only 2 rooms qualify for these 3 guests.')).toBeVisible();
   await expect(decision.getByText('Shortfall of 1', { exact: true })).toBeVisible();
   await expect(decision.getByRole('list', { name: 'Proposed room assignments' })).toHaveCount(0);
-  await expect(decision.getByText('Aya needs the ninth floor. Ben and Chika need a bathtub.')).toBeVisible();
-  await expect(switch901).not.toBeChecked();
+  await expect(decision.getByText('Aya needs the third floor. Ben and Chika need a bathtub.')).toBeVisible();
+  await expect(switch301).not.toBeChecked();
   if (process.env.YAKUSOKU_EXPECT_NEO4J === '1') {
     await expect(page.getByLabel('Room matching status').getByText('Neo4j matching')).toBeVisible();
   }
   await screenshot(page, 'b-conflict');
 
   await decision.getByRole('button', { name: 'Inspect promises' }).click();
-  await expect(drawer.locator('.promise-line blockquote')).toHaveText('We guarantee a room on the ninth floor.');
+  await expect(drawer.locator('.promise-line blockquote')).toHaveText('We guarantee a room on the third floor.');
   await drawer.getByRole('button', { name: 'Chika', exact: true }).click();
   await expect(drawer.locator('.promise-line blockquote')).toHaveText('We guarantee a room with a bathtub.');
   await drawer.getByRole('button', { name: 'Back to desk' }).click();
-  await decision.getByRole('button', { name: 'Check whether 901 can reopen' }).click();
-  await expect(switch901).not.toBeChecked();
+  await decision.getByRole('button', { name: 'Check whether 301 can reopen' }).click();
+  await expect(switch301).not.toBeChecked();
   const start = Date.now();
   const request = page.waitForRequest((request) => request.url().endsWith('/api/analyze') && request.method() === 'POST');
-  await decision.getByRole('button', { name: 'Reopen 901', exact: true }).click();
+  await decision.getByRole('button', { name: 'Reopen 301', exact: true }).click();
   expect((await request).postDataJSON().cache_only).toBe(true);
   await expect(decision.getByRole('heading', { name: 'Valid room plan' })).toBeVisible();
   const reopenMs = Date.now() - start;
   await expect(decision.getByText('2 of 24 assignments keep every guarantee.')).toBeVisible();
   await expect(decision.getByText('Room changes', { exact: true }).locator('..')).toHaveText('0Room changes');
   await expect(decision.getByText('Guarantees kept', { exact: true }).locator('..')).toHaveText('3Guarantees kept');
-  for (const route of ['Room 901 to 901', 'Room 902 to 902', 'Room 301 to 301']) {
+  for (const route of ['Room 301 to 301', 'Room 302 to 302', 'Room 202 to 202']) {
     await expect(decision.locator('[aria-label="' + route + '"]')).toBeVisible();
   }
   if (process.env.YAKUSOKU_EXPECT_NEO4J === '1') {
@@ -126,7 +136,7 @@ test('clarification, keyboard evidence, and two resets', async ({ page }) => {
   await page.keyboard.press('Enter');
   await reset.click();
   await expect(page.getByRole('combobox', { name: 'Scenario' })).toHaveValue('01');
-  await expect(page.getByRole('heading', { name: 'Can Aya take room 302?' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Can Aya take room 102?' })).toBeVisible();
   await expect(page.getByText('Not analyzed', { exact: true })).toHaveCount(3);
 });
 
@@ -189,14 +199,14 @@ test('reset and availability controls supersede a delayed response', async ({ pa
   await page.getByRole('button', { name: 'Find a plan' }).click();
   await arrived;
   await expect(page.getByRole('button', { name: 'Analyzing…' })).toBeDisabled();
-  const room = page.getByRole('switch', { name: 'Room 901 in service' });
+  const room = page.getByRole('switch', { name: 'Room 301 in service' });
   await room.click();
   await expect(room).toBeChecked();
   await page.getByRole('button', { name: 'Reset demo' }).click();
   release();
   await finished;
   await expect(room).not.toBeChecked();
-  await expect(page.getByRole('heading', { name: 'Can Aya take room 302?' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Can Aya take room 102?' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Valid room plan' })).toHaveCount(0);
   expect(requests).toBe(1);
 });
@@ -222,7 +232,7 @@ test('narrow layout and editable Japanese, with explicit recovery for unsampled 
   await expect(page.getByRole('list', { name: 'Proposed room assignments' })).toHaveCount(0);
   await page.getByRole('button', { name: 'サンプルに戻す' }).click();
   await page.getByRole('combobox', { name: '表示言語' }).selectOption('en');
-  await expect(page.getByRole('heading', { name: 'Can Aya take room 302?' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Can Aya take room 102?' })).toBeVisible();
   await page.getByRole('button', { name: 'Find a plan' }).click();
   await expect(page.getByRole('heading', { name: 'Valid room plan' })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
@@ -248,7 +258,12 @@ test('live failure clears the plan and only resumes rehearsal on request', async
   const mode = page.getByRole('combobox', { name: 'Extraction mode' });
   await mode.selectOption('live');
   await expect(decision.getByRole('list', { name: 'Proposed room assignments' })).toHaveCount(0);
-  await decision.getByRole('button', { name: 'Find a plan' }).click();
+  await page.getByRole('button', { name: 'View graph' }).click();
+  const graph = page.getByRole('dialog', { name: 'Room graph' });
+  await graph.getByRole('button', { name: 'Find a plan' }).click();
+  await expect(graph.getByRole('alert')).toHaveText('Nebius timed out reading these messages.');
+  await expect(graph.getByText('Local room graph')).toBeVisible();
+  await graph.getByRole('button', { name: 'Back to desk' }).click();
   await expect(decision.getByRole('heading', { name: 'Couldn’t complete the analysis' })).toBeVisible();
   await expect(decision.getByRole('button', { name: 'Retry' })).toBeVisible();
   expect(modes).toEqual(['rehearsal', 'live']);
@@ -281,9 +296,29 @@ test('the language menu keeps the desk, chat and graph in the selected language'
   await expect(drawer.getByText('お部屋にはバスタブがありますか？')).toHaveCount(0);
   await drawer.getByRole('button', { name: 'Back to desk' }).click();
   await page.getByRole('button', { name: 'View graph' }).click();
-  await expect(page.getByRole('dialog', { name: 'Room graph' }).getByText(/Connect Neo4j/)).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Room graph' }).getByText('Local room graph')).toBeVisible();
   await page.getByRole('button', { name: 'Close graph' }).click();
   await page.getByRole('combobox', { name: 'Language' }).selectOption('ja');
   await page.reload();
   await expect(page.getByRole('combobox', { name: '表示言語' })).toHaveValue('ja');
+});
+
+test('the graph stays visible before analysis and with an older room-check response', async ({ page }) => {
+  await page.route('**/api/analyze', async (route) => {
+    const response = await route.fetch();
+    const body = await response.json();
+    delete body.graph;
+    body.sources.matching = 'neo4j';
+    await route.fulfill({ response, json: body });
+  });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'View graph' }).click();
+  const graph = page.getByRole('dialog', { name: 'Room graph' });
+  await expect(graph.getByText('Local room graph')).toBeVisible();
+  await expect(graph.getByRole('button', { name: 'Room 201 Occupied' })).toBeVisible();
+  await graph.getByRole('button', { name: 'Find a plan' }).click();
+  await expect(graph.getByRole('button', { name: 'Third floor Guaranteed' })).toBeVisible();
+  await expect(graph.getByText('Local room graph')).toBeVisible();
+  await graph.getByRole('button', { name: 'Aya', exact: true }).click();
+  await expect(graph.getByText('Eligible rooms · 302')).toBeVisible();
 });

@@ -21,11 +21,11 @@ def solve_locally(case, commitments):
 
 def test_minimize_moves_before_missed_preferences():
     case = SCENARIOS["01"]
-    commitments = [Commitment("Aya", "floor_9", "requested", (1,))]
+    commitments = [Commitment("Aya", "floor_3", "requested", (1,))]
     result = solve_locally(case, commitments)
     assert result["changes"] == 1
-    assert result["plan"] == {"Aya": "302", "Ben": "902", "Chika": "301"}
-    assert result["unmet"] == [{"guest": "Aya", "feature": "floor_9"}]
+    assert result["plan"] == {"Aya": "102", "Ben": "302", "Chika": "202"}
+    assert result["unmet"] == [{"guest": "Aya", "feature": "floor_3"}]
     assert result["valid"] == 6  # A two-change alternative could satisfy Aya's preference.
 
 
@@ -34,10 +34,10 @@ def test_preference_then_room_tuple_breaks_ties_without_waiving_guarantees():
     promises = [Commitment("Aya", "bathtub", "guaranteed", (1,))]
     room_tuple_tie = solve_locally(case, promises)
     assert room_tuple_tie["changes"] == 2
-    assert room_tuple_tie["plan"] == {"Aya": "301", "Ben": "902", "Chika": "302"}
-    preferred = solve_locally(case, promises + [Commitment("Aya", "floor_9", "requested", (2,))])
+    assert room_tuple_tie["plan"] == {"Aya": "202", "Ben": "302", "Chika": "102"}
+    preferred = solve_locally(case, promises + [Commitment("Aya", "floor_3", "requested", (2,))])
     assert preferred["changes"] == 2
-    assert preferred["plan"] == {"Aya": "902", "Ben": "302", "Chika": "301"}
+    assert preferred["plan"] == {"Aya": "302", "Ben": "102", "Chika": "202"}
     assert preferred["unmet"] == []
 
 
@@ -48,7 +48,7 @@ def test_zero_options_and_reopening_without_mutating_inventory():
     result = solve_locally(case, commitments)
     assert result["checked"] == 0
     assert result["conflict"] == {"guests": ["Aya"], "rooms": [], "shortfall": 1}
-    assert reopening_suggestion(case, commitments) == {"room": "901", "valid": 1, "changes": 2}
+    assert reopening_suggestion(case, commitments) == {"room": "301", "valid": 1, "changes": 2}
     assert not case.rooms[0].available and not case.rooms[1].available
 
 
@@ -57,20 +57,31 @@ def test_too_few_rooms_with_no_hard_constraints():
     case.rooms[1].available = False
     result = solve_locally(case, [])
     assert result["checked"] == 0
-    assert result["conflict"] == {"guests": ["Aya", "Ben", "Chika"], "rooms": ["301", "302"], "shortfall": 1}
+    assert result["conflict"] == {"guests": ["Aya", "Ben", "Chika"], "rooms": ["102", "202"], "shortfall": 1}
 
 
 def test_guest_requires_both_features():
     case = SCENARIOS["03"]
-    promises = [Commitment("Aya", feature, "guaranteed", (1,)) for feature in ("floor_9", "bathtub")]
+    promises = [Commitment("Aya", feature, "guaranteed", (1,)) for feature in ("floor_3", "bathtub")]
     eligible, _ = local_eligibility(case, promises)
-    assert eligible["Aya"] == ["902"]
-    assert solve_locally(case, promises)["plan"]["Aya"] == "902"
+    assert eligible["Aya"] == ["302"]
+    assert solve_locally(case, promises)["plan"]["Aya"] == "302"
+
+
+def test_occupied_rooms_cannot_resolve_the_shortfall_even_if_in_service():
+    case = SCENARIOS["02"]
+    promises = case_facts(case)
+    occupied_bathtub = next(room for room in case.rooms if room.number == "201")
+    assert occupied_bathtub.available and occupied_bathtub.occupied
+    eligible, _ = local_eligibility(case, promises)
+    assert "201" not in eligible["Ben"] and "201" not in eligible["Chika"]
+    assert solve(case, promises, eligible)["status"] == "blocked"
+    assert reopening_suggestion(case, promises)["room"] == "301"
 
 
 def thread_and_events(messages, labels):
     thread = Reservation.model_validate({
-        "guest": "Guest", "assigned_room": "301",
+        "guest": "Guest", "assigned_room": "202",
         "messages": [{"from": speaker, "text": text} for speaker, text in messages],
     })
     events = validate_events(thread, {"events": [

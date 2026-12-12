@@ -20,7 +20,8 @@ CREATE (:YakusokuFeature {run_id: $run, code: feature})
 _CREATE_ROOMS = """
 UNWIND $rooms AS row
 CREATE (room:YakusokuRoom {
-  run_id: $run, number: row.number, floor: row.floor, bathroom: row.bathroom, available: row.available
+  run_id: $run, number: row.number, floor: row.floor, bathroom: row.bathroom,
+  available: row.available, occupied: row.occupied
 })
 WITH room, row
 UNWIND row.features AS feature
@@ -54,7 +55,7 @@ CREATE (commitment)-[:SUPPORTED_BY]->(message)
 _ELIGIBILITY = """
 MATCH (guest:YakusokuGuest {run_id: $run})
 CALL (guest) {
-  MATCH (room:YakusokuRoom {run_id: $run, available: true})
+  MATCH (room:YakusokuRoom {run_id: $run, available: true, occupied: false})
   WHERE NOT EXISTS {
     MATCH (guest)-[:HAS]->(:YakusokuCommitment {run_id: $run, state: 'guaranteed'})
           -[:REQUIRES_FEATURE]->(feature:YakusokuFeature {run_id: $run})
@@ -82,7 +83,7 @@ WITH node ORDER BY labels(node)[0], coalesce(node.guest, node.name), node.number
 RETURN collect({
   id: elementId(node), label: labels(node)[0],
   guest: coalesce(node.guest, node.name), room: node.number, floor: node.floor,
-  bathroom: node.bathroom, available: node.available,
+  bathroom: node.bathroom, available: node.available, occupied: node.occupied,
   feature: coalesce(node.feature, node.code), state: node.state, index: node.index
 }) AS nodes
 """
@@ -130,7 +131,7 @@ _NODE_FIELDS = {
     "YakusokuMessage": ("message", ("guest", "index")),
     "YakusokuCommitment": ("commitment", ("guest", "feature", "state")),
     "YakusokuFeature": ("feature", ("feature",)),
-    "YakusokuRoom": ("room", ("room", "floor", "bathroom", "available")),
+    "YakusokuRoom": ("room", ("room", "floor", "bathroom", "available", "occupied")),
 }
 
 
@@ -271,12 +272,14 @@ class Neo4jMatching:
             {"guest": item.guest, "feature": item.feature, "state": item.state, "messages": list(item.messages)}
             for item in commitments
         ]
+        features = {feature for room in rooms for feature in room["features"]}
+        features.update(item.feature for item in commitments)
         async with self.driver.session(database=self.database) as session:
             tx = await session.begin_transaction(timeout=GRAPH_DEADLINE)
             try:
                 result = await tx.run(
                     _ANALYSIS_QUERY, run=run, rooms=rooms, guests=guests,
-                    features=list(FEATURE_LABELS), commitments=evidence,
+                    features=sorted(features), commitments=evidence,
                 )
                 return await result.data()
             finally:
