@@ -4,7 +4,7 @@ Verified on 12 December 2026 JST on macOS arm64 using Python 3.13, Node.js 22, a
 
 | Check | Observed result |
 | --- | --- |
-| `make test` | 47 Python checks and 6 Chromium checks passed. All eight fixtures matched their expected states, evidence, counts and assignments. |
+| `make test` | 47 Python checks and 7 Chromium checks passed. All eight fixtures matched their expected states, evidence, counts and assignments. |
 | `make test-graph` against Neo4j Aura | All seven resolved cases matched local eligibility and supporting message indexes. The ambiguous case skipped matching. A repeated case agreed with its first run. Zero nodes remained across eight unique run IDs. One cold connection timed out on a repeat run. The full suite passed on retry. |
 | `make graph` and `YAKUSOKU_ENV_FILE=.env.graph make test-graph` | Neo4j Community started under Docker Compose with the Podman engine. Connectivity, parity and rollback passed against the local instance. |
 | `make build` | TypeScript and the production bundle passed. Rollup reported that it ignored React Server Component directives in the icon library. The built desk was exercised through the browser. |
@@ -28,6 +28,10 @@ The first live run passed 7 of 8 scenarios. It classified the unspecified confir
 Case 06 asked “Did the hotel confirm the bathtub or breakfast?” and skipped room matching. Timings are for one uncached run on the demo laptop. Extraction took 0.56–1.54 seconds per scenario.
 
 The live browser check used **Run uncached** in cases 06 and 01. It verified the original Japanese reply in the review drawer, an empty plan for case 06, and the expected Neo4j-backed plan for case 01.
+
+## Submission interface
+
+Chromium loaded the bundled Inter font and verified the English and Japanese chat layouts. The live browser run recovered one plan, blocked it after Chika’s guarantee, and restored the original assignments after reopening 901. The opening graph rendered **18 nodes and 24 relationships** from Neo4j, and the reopened graph showed 901 available. The uncached submission run passed all eight scenarios and all 24 thread checks. Neo4j Aura handled all seven room-matching decisions.
 
 ## Timed live judging rehearsal
 

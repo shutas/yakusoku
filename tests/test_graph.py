@@ -42,8 +42,25 @@ def test_live_neo4j_parity_evidence_reopen_and_rollback(monkeypatch):
                 assert decision_signature(result) == EXPECTED[case_id]
                 if case_id == "06":
                     assert result["sources"]["matching"] == "skipped"
+                    assert result["graph"] is None
                     continue
                 assert result["sources"]["matching"] == "neo4j", "The real provider must handle each resolved case."
+                snapshot = result["graph"]
+                nodes = {node["id"]: node for node in snapshot["nodes"]}
+                assert len(nodes) == 9 + sum(len(guest.messages) for guest in scenario.reservations) + len(result["commitments"])
+                assert all(node_id.isdigit() for node_id in nodes)
+                assert {(node["room"], node["available"]) for node in nodes.values() if node["kind"] == "room"} == {
+                    (room.number, room.available) for room in scenario.rooms
+                }
+                assert {
+                    (nodes[edge["from"]]["guest"], nodes[edge["to"]]["room"])
+                    for edge in snapshot["edges"] if edge["kind"] == "TENTATIVELY_IN"
+                } == {(guest.guest, guest.assigned_room) for guest in scenario.reservations}
+                assert {
+                    (nodes[edge["from"]]["guest"], nodes[edge["from"]]["feature"], nodes[edge["to"]]["index"])
+                    for edge in snapshot["edges"] if edge["kind"] == "SUPPORTED_BY"
+                } == {(item["guest"], item["feature"], index)
+                      for item in result["commitments"] for index in item["messages"]}
                 if result["plan"]:
                     features = {room.number: (room.floor, room.bathroom, room.available) for room in scenario.rooms}
                     assert len(set(result["plan"].values())) == 3

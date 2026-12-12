@@ -24,9 +24,9 @@ When **Valid room plan** appears, point to **1 of 6**, the three moves, and the 
 
 ### 0:44 · Show the original promise
 
-Open **Aya’s messages**. Point to **9階のお部屋を確約いたします。** and its English gloss. Then choose **Back to desk**.
+Open **Aya’s messages**. Point to the hotel’s reply on the right and its guarantee label. Select **English translation · View original** if the judge asks to see the Japanese. Choose **英訳を表示** to return to English, then choose **Back to desk**.
 
-> Here’s the hotel’s original Japanese reply, with an English gloss underneath. The hotel guaranteed Aya the ninth floor. Room three-oh-two is on the third floor. That’s why the obvious move would break a promise.
+> Here’s the hotel’s reply. We can switch to the original Japanese at any time. The hotel guaranteed Aya the ninth floor. Room three-oh-two is on the third floor. That’s why the obvious move would break a promise.
 
 ### 0:58 · Change Chika’s reply
 
@@ -36,7 +36,7 @@ Open the amber **Chika’s bathtub preference is unmet** notice. Point to the av
 
 > Let’s change just one sentence. Please choose Use guaranteed reply.
 
-Leave a short pause for the judge to click **Use guaranteed reply**. If they leave it to you, select it yourself. Point to **バスタブ付きのお部屋を確約いたします。** in the same thread.
+Leave a short pause for the judge to click **Use guaranteed reply**. If they leave it to you, select it yourself. Point to the new reply, **We guarantee a room with a bathtub.**
 
 > The hotel now guarantees Chika a bathtub. The room inventory is exactly the same. I’ll check those same rooms again.
 
@@ -64,7 +64,7 @@ Point to **2 of 24**, **3 guarantees kept**, and **0 room changes**.
 
 > Yakusoku gives the front desk a room plan they can explain, with the original message behind each promise. When the rooms can’t cover those promises, it shows exactly where the shortage is. This is a preview for tonight’s arrivals.
 
-Aim to finish around **2:24** and leave the reopened plan on screen for questions. The timed rehearsal included an eight-second pause for the judge to choose Chika’s reply. For a follow-up, **06 · Ambiguous reply** shows a case that needs clarification before the desk can match rooms. [Rehearsal timings](RESULTS.md#timed-live-judging-rehearsal)
+Aim to finish around **2:24** and leave the reopened plan on screen for questions. The timed rehearsal included an eight-second pause for the judge to choose Chika’s reply. For a graph follow-up, choose **View graph** and select Aya or a room to see its Neo4j connections. For a clarification follow-up, choose **06 · Ambiguous reply**. [Rehearsal timings](RESULTS.md#timed-live-judging-rehearsal)
 
 If venue connectivity drops, use the backup screens or start `YAKUSOKU_ENV_FILE=.env.graph make dev` after `make graph`. That setup uses **Rehearsal · sample messages** with local Neo4j.
 

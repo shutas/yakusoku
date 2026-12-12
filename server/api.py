@@ -53,12 +53,13 @@ async def _analyze(app: FastAPI, data: AnalyzeRequest, token: str | None) -> dic
             for item in commitments
         ],
         "questions": [
-            {"guest": item.guest, "feature": item.feature, "messages": list(item.messages), "text": item.text}
+            {"guest": item.guest, "feature": item.feature, "messages": list(item.messages),
+             "text": item.text, "reason": item.reason}
             for item in questions
         ],
         "eligible": None, "checked": None, "valid": None, "plan": None, "changes": None,
         "guarantees_kept": None, "unmet": None, "conflict": None, "suggestion": None,
-        "exclusions": [], "matching_notice": None,
+        "exclusions": [], "matching_notice": None, "graph": None,
         "timings": {"extraction_ms": extraction_ms, "matching_ms": None},
     }
     if questions:
@@ -72,11 +73,12 @@ async def _analyze(app: FastAPI, data: AnalyzeRequest, token: str | None) -> dic
     graph = app.state.graph
     if graph.configured:
         try:
-            graph_rooms, graph_support = await graph.eligibility(data.scenario, commitments)
+            graph_rooms, graph_support, snapshot = await graph.eligibility(data.scenario, commitments)
             if (graph_rooms, graph_support) != (eligible, support):
                 raise GraphIntegrityError
             eligible = graph_rooms
             result["sources"]["matching"] = "neo4j"
+            result["graph"] = snapshot
         except GraphUnavailable:
             result["matching_notice"] = "Neo4j unavailable"
         except GraphIntegrityError:
@@ -137,7 +139,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             response.headers["Cache-Control"] = "no-store"
         elif request.url.path == "/":
             response.headers["Content-Security-Policy"] = (
-                "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; "
+                "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; "
                 "connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"
             )
         return response

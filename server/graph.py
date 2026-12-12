@@ -41,7 +41,9 @@ _CREATE_COMMITMENTS = """
 UNWIND $commitments AS row
 MATCH (guest:YakusokuGuest {run_id: $run, name: row.guest})
 MATCH (feature:YakusokuFeature {run_id: $run, code: row.feature})
-CREATE (guest)-[:HAS]->(commitment:YakusokuCommitment {run_id: $run, feature: row.feature, state: row.state})
+CREATE (guest)-[:HAS]->(commitment:YakusokuCommitment {
+  run_id: $run, guest: row.guest, feature: row.feature, state: row.state
+})
 CREATE (commitment)-[:REQUIRES_FEATURE]->(feature)
 WITH commitment, row
 UNWIND row.messages AS message_index
@@ -71,6 +73,25 @@ CALL (guest) {
 RETURN guest.name AS guest, rooms, support
 """
 
+_SNAPSHOT_NODES = """
+MATCH (node {run_id: $run})
+WHERE node:YakusokuFeature OR node:YakusokuRoom OR node:YakusokuGuest
+   OR node:YakusokuCommitment OR node:YakusokuMessage
+WITH node ORDER BY labels(node)[0], coalesce(node.guest, node.name), node.number,
+                   coalesce(node.feature, node.code), node.index
+RETURN collect({
+  id: elementId(node), label: labels(node)[0],
+  guest: coalesce(node.guest, node.name), room: node.number, floor: node.floor,
+  bathroom: node.bathroom, available: node.available,
+  feature: coalesce(node.feature, node.code), state: node.state, index: node.index
+}) AS nodes
+"""
+
+_SNAPSHOT_EDGES = """
+MATCH (source {run_id: $run})-[edge:OFFERS|HAS|HAS_MESSAGE|TENTATIVELY_IN|REQUIRES_FEATURE|SUPPORTED_BY]->
+      (target {run_id: $run})
+RETURN collect({source_id: elementId(source), target_id: elementId(target), kind: type(edge)}) AS edges
+"""
 
 # A single statement keeps graph matching to one query round trip after connecting.
 _ANALYSIS_QUERY = f"""
@@ -90,8 +111,28 @@ CALL () {{
   {_CREATE_COMMITMENTS}
   RETURN count(*) AS commitment_count
 }}
-{_ELIGIBILITY}
+CALL () {{
+  {_ELIGIBILITY}
+}}
+WITH collect({{guest: guest, rooms: rooms, support: support}}) AS matches
+CALL () {{
+  {_SNAPSHOT_NODES}
+}}
+CALL () {{
+  {_SNAPSHOT_EDGES}
+}}
+RETURN matches, nodes, edges
 """
+
+
+_NODE_FIELDS = {
+    "YakusokuGuest": ("guest", ("guest",)),
+    "YakusokuMessage": ("message", ("guest", "index")),
+    "YakusokuCommitment": ("commitment", ("guest", "feature", "state")),
+    "YakusokuFeature": ("feature", ("feature",)),
+    "YakusokuRoom": ("room", ("room", "floor", "bathroom", "available")),
+}
+
 
 class GraphUnavailable(Exception):
     pass
@@ -127,6 +168,31 @@ def _read_rows(rows: list[dict], expected_guests: set[str]) -> tuple[Eligibility
     except (KeyError, TypeError, ValueError):
         raise GraphIntegrityError from None
     return eligible, evidence
+
+
+def _read_snapshot(rows: list[dict], expected_guests: set[str]) -> tuple[Eligibility, Support, dict]:
+    try:
+        row, = rows
+        eligible, evidence = _read_rows(row["matches"], expected_guests)
+        ids = {}
+        nodes = []
+        for raw in row["nodes"]:
+            kind, fields = _NODE_FIELDS[raw["label"]]
+            if raw["id"] in ids or any(raw[name] is None for name in fields):
+                raise ValueError("Malformed graph node.")
+            # The browser needs stable endpoints within the snapshot, not database IDs.
+            node_id = str(len(nodes))
+            ids[raw["id"]] = node_id
+            nodes.append({"id": node_id, "kind": kind, **{name: raw[name] for name in fields}})
+        edges = [
+            {"from": ids[edge["source_id"]], "to": ids[edge["target_id"]], "kind": edge["kind"]}
+            for edge in row["edges"]
+        ]
+        if {node["guest"] for node in nodes if node["kind"] == "guest"} != expected_guests:
+            raise ValueError("Missing graph snapshot guests.")
+    except (KeyError, TypeError, ValueError):
+        raise GraphIntegrityError from None
+    return eligible, evidence, {"nodes": nodes, "edges": edges}
 
 
 class Neo4jMatching:
@@ -175,7 +241,7 @@ class Neo4jMatching:
         self.status = "connected"
         self.tested_successfully = True
 
-    async def eligibility(self, scenario: Scenario, commitments: list[Commitment]) -> tuple[Eligibility, Support]:
+    async def eligibility(self, scenario: Scenario, commitments: list[Commitment]) -> tuple[Eligibility, Support, dict]:
         if self.driver is None:
             raise GraphUnavailable
         try:
@@ -189,7 +255,7 @@ class Neo4jMatching:
                 self.status = "unavailable"
                 raise GraphUnavailable from None
             raise GraphIntegrityError from None
-        result = _read_rows(rows, {thread.guest for thread in scenario.reservations})
+        result = _read_snapshot(rows, {thread.guest for thread in scenario.reservations})
         self._connected()
         return result
 

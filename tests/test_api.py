@@ -40,6 +40,7 @@ def test_acceptance_fixtures_through_http(case_id):
         result = response.json()
         assert result["revision"] == 1
         assert outcome_matches(case_id, result)
+        assert result["graph"] is None
         for guest, expected in zip(GUESTS, CASE_THREADS[case_id], strict=True):
             assert thread_signature(result, guest) == expected_thread(expected)
             assert result["sources"]["extraction"][guest] == "rehearsal"
@@ -159,9 +160,10 @@ def test_graph_fallback_disagreement_and_review_skip():
             recovered = await post(client, SCENARIOS["01"])
             assert recovered.json()["sources"]["matching"] == "local"
             assert recovered.json()["matching_notice"] == "Neo4j unavailable"
+            assert recovered.json()["graph"] is None
 
             async def disagree(*args):
-                return {"Aya": ["302"]}, {}
+                return {"Aya": ["302"]}, {}, {"nodes": [], "edges": []}
             graph.eligibility = disagree
             dilemma = await post(client, SCENARIOS["02"])
             assert dilemma.status_code == 503 and dilemma.json()["code"] == "graph_parity_failed"

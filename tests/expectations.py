@@ -40,6 +40,7 @@ QUESTIONS = {
     "06": [{
         "guest": "Chika", "feature": "bathtub", "messages": [1, 2],
         "text": "Did the hotel confirm the bathtub or breakfast?",
+        "reason": "bathtub_or_breakfast",
     }],
 }
 

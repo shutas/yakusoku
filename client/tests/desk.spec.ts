@@ -43,21 +43,27 @@ test('room outage, guarantee edit, and verified reopening use the same baseline'
   await expect(decision.getByRole('button', { name: /Chika’s bathtub preference is unmet/ })).toBeVisible();
   if (process.env.YAKUSOKU_EXPECT_NEO4J === '1') {
     await expect(page.getByLabel('Room matching status').getByText('Neo4j matching')).toBeVisible();
+    await page.getByRole('button', { name: 'View graph' }).click();
+    const graph = page.getByRole('dialog', { name: 'Room graph' });
+    await expect(graph.getByText('Recorded from Neo4j')).toBeVisible();
+    await graph.getByRole('button', { name: 'Aya', exact: true }).click();
+    await expect(graph.getByText('Eligible rooms · 902')).toBeVisible();
+    await expect(graph.locator('.graph-lines > path.highlight')).not.toHaveCount(0);
+    await graph.getByRole('button', { name: 'Close graph' }).click();
   }
   await screenshot(page, 'a-recovery');
 
   await page.getByRole('button', { name: 'View Aya’s messages' }).click();
-  await expect(drawer.locator('.promise-line blockquote')).toHaveText('9階のお部屋を確約いたします。');
-  await expect(drawer.getByText('We guarantee a room on the ninth floor.')).toBeVisible();
+  await expect(drawer.locator('.promise-line blockquote')).toHaveText('We guarantee a room on the ninth floor.');
   await page.keyboard.press('Escape');
   await expect(drawer).toHaveCount(0);
   await decision.getByRole('button', { name: 'Compare with original' }).click();
   await expect(page.getByRole('article', { name: 'Room 902' }).getByText('Proposed Aya')).toBeVisible();
 
   await decision.getByRole('button', { name: /Chika’s bathtub preference is unmet/ }).click();
-  await expect(drawer.getByText('ご希望として承りました。当日の空室状況によります。')).toBeVisible();
+  await expect(drawer.getByText('We have noted your preference. It depends on availability that day.')).toBeVisible();
   await drawer.getByRole('button', { name: 'Use guaranteed reply' }).click();
-  await expect(drawer.locator('blockquote').last()).toHaveText('バスタブ付きのお部屋を確約いたします。');
+  await expect(drawer.locator('blockquote').last()).toHaveText('We guarantee a room with a bathtub.');
   await expect(drawer.getByText('Not analyzed')).toBeVisible();
   await drawer.getByRole('button', { name: 'Find a plan' }).click();
   await expect(decision.getByRole('heading', { name: 'No valid plan' })).toBeVisible();
@@ -72,9 +78,9 @@ test('room outage, guarantee edit, and verified reopening use the same baseline'
   await screenshot(page, 'b-conflict');
 
   await decision.getByRole('button', { name: 'Inspect promises' }).click();
-  await expect(drawer.locator('.promise-line blockquote')).toHaveText('9階のお部屋を確約いたします。');
+  await expect(drawer.locator('.promise-line blockquote')).toHaveText('We guarantee a room on the ninth floor.');
   await drawer.getByRole('button', { name: 'Chika', exact: true }).click();
-  await expect(drawer.locator('.promise-line blockquote')).toHaveText('バスタブ付きのお部屋を確約いたします。');
+  await expect(drawer.locator('.promise-line blockquote')).toHaveText('We guarantee a room with a bathtub.');
   await drawer.getByRole('button', { name: 'Back to desk' }).click();
   await decision.getByRole('button', { name: 'Check whether 901 can reopen' }).click();
   await expect(switch901).not.toBeChecked();
@@ -112,7 +118,7 @@ test('clarification, keyboard evidence, and two resets', async ({ page }) => {
   await page.getByRole('button', { name: 'Review Chika’s messages' }).focus();
   await page.keyboard.press('Space');
   const drawer = page.getByRole('dialog');
-  await expect(drawer.locator('.question-line blockquote')).toHaveText('どちらか一つだけ手配できました。');
+  await expect(drawer.locator('.question-line blockquote')).toHaveText('We could arrange only one of the two.');
   await expect(drawer.getByRole('button', { name: 'Use guaranteed reply' })).toHaveCount(0);
   await page.keyboard.press('Escape');
   const reset = page.getByRole('button', { name: 'Reset demo' });
@@ -200,20 +206,22 @@ test('narrow layout and editable Japanese, with explicit recovery for unsampled 
   await page.goto('/');
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
-  await page.getByRole('button', { name: 'View Chika’s messages' }).click();
+  await page.getByRole('combobox', { name: 'Language' }).selectOption('ja');
+  await page.getByRole('button', { name: 'チカ様のメッセージを表示' }).click();
   const drawer = page.getByRole('dialog');
   await expect(drawer.locator('blockquote[lang="ja"]')).toHaveCount(2);
   expect(await drawer.evaluate((element) => element.scrollWidth)).toBe(360);
   const edited = 'バスタブ付きのお部屋をお手配します。\nご到着をお待ちしております。';
-  await drawer.getByRole('button', { name: 'Edit Hotel message 2' }).click();
-  await drawer.getByRole('textbox', { name: 'Message text' }).fill(edited);
-  await drawer.getByRole('button', { name: 'Save message' }).click();
+  await drawer.getByRole('button', { name: 'ホテルのメッセージ2を編集' }).click();
+  await drawer.getByRole('textbox', { name: 'メッセージ本文' }).fill(edited);
+  await drawer.getByRole('button', { name: '保存', exact: true }).click();
   await expect(drawer.locator('blockquote').last()).toHaveJSProperty('textContent', edited);
   await expect(drawer.getByText('It depends on availability that day.', { exact: false })).toHaveCount(0);
-  await drawer.getByRole('button', { name: 'Find a plan' }).click();
-  await expect(page.getByRole('heading', { name: 'This thread needs live analysis' })).toBeVisible();
+  await drawer.getByRole('button', { name: '配室を確認' }).click();
+  await expect(page.getByRole('heading', { name: 'ライブ分析が必要です' })).toBeVisible();
   await expect(page.getByRole('list', { name: 'Proposed room assignments' })).toHaveCount(0);
-  await page.getByRole('button', { name: 'Restore sample' }).click();
+  await page.getByRole('button', { name: 'サンプルに戻す' }).click();
+  await page.getByRole('combobox', { name: '表示言語' }).selectOption('en');
   await expect(page.getByRole('heading', { name: 'Can Aya take room 302?' })).toBeVisible();
   await page.getByRole('button', { name: 'Find a plan' }).click();
   await expect(page.getByRole('heading', { name: 'Valid room plan' })).toBeVisible();
@@ -248,4 +256,34 @@ test('live failure clears the plan and only resumes rehearsal on request', async
   await expect(mode).toHaveValue('rehearsal');
   await expect(decision.getByRole('heading', { name: 'Valid room plan' })).toBeVisible();
   expect(modes).toEqual(['rehearsal', 'live', 'rehearsal']);
+});
+
+test('the language menu keeps the desk, chat and graph in the selected language', async ({ page }) => {
+  await page.goto('/');
+  const desk = page.getByRole('region', { name: 'Tonight’s decision' });
+  await desk.getByRole('button', { name: 'Find a plan' }).click();
+  await expect(desk.getByRole('heading', { name: 'Valid room plan' })).toBeVisible();
+  await page.getByRole('combobox', { name: 'Language' }).selectOption('ja');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'ja');
+  await expect(page.getByRole('heading', { name: '配室案が見つかりました' })).toBeVisible();
+  await page.getByRole('button', { name: 'ベン様のメッセージを表示' }).click();
+  const drawer = page.getByRole('dialog');
+  await expect(drawer.getByText('お部屋にはバスタブがありますか？')).toBeVisible();
+  await expect(drawer.getByText('Does the room have a bathtub?')).toHaveCount(0);
+  const guestBubble = drawer.locator('.message-row-guest .message');
+  const hotelBubble = drawer.locator('.message-row-hotel .message');
+  await expect(hotelBubble.locator('blockquote')).toHaveText('はい。バスタブ付きのお部屋を確約いたします。');
+  const left = await guestBubble.boundingBox();
+  const right = await hotelBubble.boundingBox();
+  expect(left!.x + left!.width / 2).toBeLessThan(right!.x + right!.width / 2);
+  await guestBubble.getByRole('button', { name: '日本語訳 · 原文を表示' }).click();
+  await expect(drawer.getByText('Does the room have a bathtub?')).toBeVisible();
+  await expect(drawer.getByText('お部屋にはバスタブがありますか？')).toHaveCount(0);
+  await drawer.getByRole('button', { name: 'Back to desk' }).click();
+  await page.getByRole('button', { name: 'View graph' }).click();
+  await expect(page.getByRole('dialog', { name: 'Room graph' }).getByText(/Connect Neo4j/)).toBeVisible();
+  await page.getByRole('button', { name: 'Close graph' }).click();
+  await page.getByRole('combobox', { name: 'Language' }).selectOption('ja');
+  await page.reload();
+  await expect(page.getByRole('combobox', { name: '表示言語' })).toHaveValue('ja');
 });

@@ -1,48 +1,49 @@
+import type { Bilingual, Language } from './language';
 import type { Event, Feature, Source, State } from './types';
 
-export const featureLabel: Record<Feature, string> = {
-  floor_9: 'Ninth floor',
-  bathtub: 'Bathtub',
+export const featureLabel: Record<Feature, Bilingual> = {
+  floor_9: ['Ninth floor', '9階'],
+  bathtub: ['Bathtub', 'バスタブ付き'],
 };
 
-export const stateLabel: Record<State, string> = {
-  guaranteed: 'Guaranteed',
-  requested: 'Preference',
-  released: 'Released',
-  unclear: 'Needs review',
+export const stateLabel: Record<State, Bilingual> = {
+  guaranteed: ['Guaranteed', '確約'],
+  requested: ['Preference', '希望'],
+  released: ['Released', '確約取り消し'],
+  unclear: ['Needs review', '要確認'],
 };
 
-export const eventLabel: Record<Event['kind'], string> = {
-  request: 'Request',
-  conditional: 'Conditional',
-  guarantee: 'Guarantee',
-  release: 'Release',
-  ack_release: 'Release acknowledged',
-  unclear: 'Unclear',
+export const eventLabel: Record<Event['kind'], Bilingual> = {
+  request: ['Request', '希望'],
+  conditional: ['Conditional', '空室次第'],
+  guarantee: ['Guarantee', '確約'],
+  release: ['Release', '希望取り下げ'],
+  ack_release: ['Release acknowledged', '取り消し確認'],
+  unclear: ['Unclear', '要確認'],
 };
 
-export const sourceLabel: Record<Source, string> = {
-  live: 'Nebius · live',
-  cached_live: 'Nebius · cached',
-  rehearsal: 'Rehearsal · sample messages',
+export const sourceLabel: Record<Source, Bilingual> = {
+  live: ['Nebius · live', 'Nebiusで分析'],
+  cached_live: ['Nebius · cached', 'Nebiusの保存済み結果'],
+  rehearsal: ['Rehearsal · sample messages', 'デモ用の分析結果'],
 };
 
-export const caseTitle: Record<string, string> = {
-  '01': 'Room outage',
-  '02': 'Competing promises',
-  '03': 'Room reopened',
-  '04': 'Cannot guarantee',
-  '05': 'Guest releases promise',
-  '06': 'Ambiguous reply',
-  '07': 'Extra bathtub',
-  '08': 'Floor preference',
+export const caseTitle: Record<string, Bilingual> = {
+  '01': ['Room outage', '客室の使用停止'],
+  '02': ['Competing promises', '確約条件の競合'],
+  '03': ['Room reopened', '客室の利用再開'],
+  '04': ['Cannot guarantee', '確約できない場合'],
+  '05': ['Guest releases promise', '確約の取り消し'],
+  '06': ['Ambiguous reply', '曖昧な返信'],
+  '07': ['Extra bathtub', 'バスタブ付き客室の追加'],
+  '08': ['Floor preference', '希望階の指定'],
 };
 
 export const chikaRequest = 'できればバスタブ付きのお部屋をお願いします。';
 export const conditionalReply = 'ご希望として承りました。当日の空室状況によります。';
 export const guaranteedReply = 'バスタブ付きのお部屋を確約いたします。';
 
-export const glosses = new Map([
+const englishTranslations = new Map([
   ['できれば9階のお部屋をお願いできますか。', 'Could I have a room on the ninth floor if possible?'],
   ['9階のお部屋を確約いたします。', 'We guarantee a room on the ninth floor.'],
   ['9階をご希望とのこと、承りました。空室状況によっては別の階になる場合がございます。',
@@ -55,6 +56,22 @@ export const glosses = new Map([
   ['バスタブ付きと、朝食の追加をお願いできますか。', 'Could we have a bathtub and add breakfast?'],
   ['どちらか一つだけ手配できました。', 'We could arrange only one of the two.'],
 ]);
+
+const japaneseTranslations = new Map([
+  ['Does the room have a bathtub?', 'お部屋にはバスタブがありますか？'],
+  ['Yes. We guarantee a room with a bathtub for your stay.', 'はい。バスタブ付きのお部屋を確約いたします。'],
+  ['I no longer need the tub. A shower-only room is fine.', 'バスタブは不要になりました。シャワーのみのお部屋で大丈夫です。'],
+  ['Thank you. We have removed the bathtub requirement as agreed.', 'ありがとうございます。ご確認いただいたとおり、バスタブの条件を取り消しました。'],
+]);
+
+export function messageLanguage(text: string): Language {
+  return /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u.test(text) ? 'ja' : 'en';
+}
+
+export function shownMessage(text: string, language: Language): string | undefined {
+  if (messageLanguage(text) === language) return text;
+  return (language === 'ja' ? japaneseTranslations : englishTranslations).get(text);
+}
 
 export function count(value: number, singular: string, plural = singular + 's'): string {
   return value + ' ' + (value === 1 ? singular : plural);

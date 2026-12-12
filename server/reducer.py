@@ -21,6 +21,7 @@ class Question:
     feature: Feature
     messages: tuple[int, ...]
     text: str
+    reason: str
 
 
 @dataclass
@@ -65,20 +66,20 @@ class FeatureHistory:
                     self.review = "ambiguity"
 
 
-def _clarify(thread: Reservation, feature: Feature, history: FeatureHistory) -> str:
+def _clarify(thread: Reservation, feature: Feature, history: FeatureHistory) -> tuple[str, str]:
     label = FEATURE_LABELS[feature]
     match history.review:
         case "pending_release":
-            return f"Did the hotel acknowledge that {thread.guest} no longer needs {label}?"
+            return "pending_release", f"Did the hotel acknowledge that {thread.guest} no longer needs {label}?"
         case "unilateral_release":
-            return f"Did {thread.guest} agree to release the promise of {label}?"
+            return "unilateral_release", f"Did {thread.guest} agree to release the promise of {label}?"
         case "contradiction":
-            return f"Is the hotel still guaranteeing {label}?"
+            return "contradiction", f"Is the hotel still guaranteeing {label}?"
         case _:
             cited = " ".join(thread.messages[index - 1].text for index in history.messages)
             if feature == "bathtub" and re.search(r"朝食|\bbreakfast\b", cited, re.I):
-                return "Did the hotel confirm the bathtub or breakfast?"
-            return f"Did the hotel guarantee {label}, or was it only a preference?"
+                return "bathtub_or_breakfast", "Did the hotel confirm the bathtub or breakfast?"
+            return "ambiguity", f"Did the hotel guarantee {label}, or was it only a preference?"
 
 
 def reduce_thread(thread: Reservation, events: tuple[Event, ...]) -> tuple[list[Commitment], list[Question]]:
@@ -90,7 +91,8 @@ def reduce_thread(thread: Reservation, events: tuple[Event, ...]) -> tuple[list[
     for feature, history in histories.items():
         messages = tuple(history.messages)
         if history.review:
-            questions.append(Question(thread.guest, feature, messages, _clarify(thread, feature, history)))
+            reason, text = _clarify(thread, feature, history)
+            questions.append(Question(thread.guest, feature, messages, text, reason))
             commitments.append(Commitment(thread.guest, feature, "unclear", messages))
         elif history.level != "none":
             commitments.append(Commitment(thread.guest, feature, history.level, messages))

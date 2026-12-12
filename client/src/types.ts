@@ -48,6 +48,26 @@ export interface Commitment extends FeatureLink {
 export interface Question extends FeatureLink {
   messages: number[];
   text: string;
+  reason: 'bathtub_or_breakfast' | 'pending_release' | 'unilateral_release' | 'contradiction' | 'ambiguity';
+}
+
+export type GraphNode = { id: string } & (
+  | { kind: 'guest'; guest: string }
+  | { kind: 'message'; guest: string; index: number }
+  | { kind: 'commitment'; guest: string; feature: Feature; state: State }
+  | { kind: 'feature'; feature: Feature }
+  | { kind: 'room'; room: string; floor: number; bathroom: Room['bathroom']; available: boolean }
+);
+
+export interface GraphEdge {
+  from: string;
+  to: string;
+  kind: 'OFFERS' | 'HAS' | 'HAS_MESSAGE' | 'TENTATIVELY_IN' | 'REQUIRES_FEATURE' | 'SUPPORTED_BY';
+}
+
+export interface GraphSnapshot {
+  nodes: GraphNode[];
+  edges: GraphEdge[];
 }
 
 export interface Conflict {
@@ -86,6 +106,7 @@ export interface Analysis {
   suggestion: Suggestion | null;
   exclusions: Exclusion[];
   matching_notice: string | null;
+  graph: GraphSnapshot | null;
 }
 
 interface ServiceHealth {
