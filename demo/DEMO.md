@@ -20,7 +20,7 @@ Point to Aya’s move to **302**. Open the amber notice for Chika, choose **Use 
 
 ### 0:30 · Name the missed promise
 
-Point to Aya’s row in **Best available plan**. Then turn **301** back on at its room card.
+Point to Aya’s row in **Best available plan**. Then turn **301** back on at its room card and click **Check assignments**.
 
 > Now we’re one qualifying room short. Aya would get 102. Her floor guarantee is flagged so staff know who needs an apology.
 

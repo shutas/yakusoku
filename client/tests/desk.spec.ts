@@ -14,9 +14,15 @@ async function screenshot(page: Page, name: string) {
 test('room outage, guarantee edit, and verified reopening use the same baseline', async ({ page }) => {
   const errors: string[] = [];
   const outside: string[] = [];
+  let checks = 0;
   page.on('pageerror', (error) => errors.push(error.message));
   await page.route('**/*', (route) => {
-    if (['127.0.0.1', 'localhost'].includes(new URL(route.request().url()).hostname)) return route.continue();
+    const request = route.request();
+    const url = new URL(request.url());
+    if (['127.0.0.1', 'localhost'].includes(url.hostname)) {
+      if (url.pathname === '/api/analyze' && request.method() === 'POST') checks += 1;
+      return route.continue();
+    }
     outside.push(route.request().url());
     return route.abort();
   });
@@ -134,11 +140,20 @@ test('room outage, guarantee edit, and verified reopening use the same baseline'
   await drawer.getByRole('button', { name: 'Back to desk' }).click();
   await decision.getByRole('button', { name: 'Check whether 301 can reopen' }).click();
   await expect(switch301).not.toBeChecked();
-  const start = Date.now();
-  const request = page.waitForRequest((request) => request.url().endsWith('/api/analyze') && request.method() === 'POST');
   await decision.getByRole('button', { name: 'Reopen 301', exact: true }).click();
-  expect(Object.keys((await request).postDataJSON()).sort()).toEqual(['revision', 'scenario']);
+  await expect(switch301).toBeChecked();
+  await expect(decision.locator('.decision-body')).toBeHidden();
+  expect(checks).toBe(2);
+  const start = Date.now();
+  const [request] = await Promise.all([
+    page.waitForRequest((request) => request.url().endsWith('/api/analyze') && request.method() === 'POST'),
+    decision.getByRole('button', { name: 'Check assignments' }).click(),
+  ]);
+  const payload = request.postDataJSON();
+  expect(Object.keys(payload).sort()).toEqual(['revision', 'scenario']);
+  expect(payload.scenario.rooms).toContainEqual(expect.objectContaining({ number: '301', available: true }));
   await expect(decision.getByRole('heading', { name: 'Valid room plan' })).toBeVisible();
+  expect(checks).toBe(3);
   const reopenMs = Date.now() - start;
   await expect(decision.getByText('2 of 24 assignments keep every guarantee.')).toBeVisible();
   await expect(fallback).toHaveCount(0);
@@ -276,6 +291,8 @@ test('the best available plan clears unusable rooms and shows guests needing fol
 
   await page.getByRole('switch', { name: 'Room 302 in service' }).click();
   await page.getByRole('switch', { name: 'Room 202 in service' }).click();
+  await expect(decision.locator('.decision-body')).toBeHidden();
+  await check.click();
   const fallback = decision.getByRole('list', { name: 'Best available assignments' });
   await expect(fallback.getByText('No room', { exact: true })).toHaveCount(2);
   await apply.click();

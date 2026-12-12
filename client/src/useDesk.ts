@@ -145,10 +145,8 @@ export function useDesk() {
   function toggleRoom(number: string) {
     if (!scenario || scenario.rooms.find((room) => room.number === number)?.occupied) return;
     const rooms = scenario.rooms.map((room) => room.number === number ? { ...room, available: !room.available } : room);
-    const next = { ...scenario, rooms };
     invalidate();
-    setScenario(next);
-    if (scenario.reservations.every(({ guest }) => evidence.has(guest))) void run(next);
+    setScenario({ ...scenario, rooms });
   }
 
   function assignGuest(number: string, guest: string | null) {
