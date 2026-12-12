@@ -4,7 +4,7 @@ Verified on 12 December 2026 JST on macOS arm64 using Python 3.13, Node.js 22, a
 
 | Check | Observed result |
 | --- | --- |
-| `make test` | 47 Python checks and 5 Chromium scenarios passed. All eight fixtures matched their expected states, evidence, counts and assignments. |
+| `make test` | 47 Python checks and 6 Chromium checks passed. All eight fixtures matched their expected states, evidence, counts and assignments. |
 | `make test-graph` against Neo4j Aura | All seven resolved cases matched local eligibility and supporting message indexes. The ambiguous case skipped matching. A repeated case agreed with its first run. Zero nodes remained across eight unique run IDs. One cold connection timed out on a repeat run. The full suite passed on retry. |
 | `make graph` and `YAKUSOKU_ENV_FILE=.env.graph make test-graph` | Neo4j Community started under Docker Compose with the Podman engine. Connectivity, parity and rollback passed against the local instance. |
 | `make build` | TypeScript and the production bundle passed. Rollup reported that it ignored React Server Component directives in the icon library. The built desk was exercised through the browser. |
@@ -28,6 +28,18 @@ The first live run passed 7 of 8 scenarios. It classified the unspecified confir
 Case 06 asked “Did the hotel confirm the bathtub or breakfast?” and skipped room matching. Timings are for one uncached run on the demo laptop. Extraction took 0.56–1.54 seconds per scenario.
 
 The live browser check used **Run uncached** in cases 06 and 01. It verified the original Japanese reply in the review drawer, an empty plan for case 06, and the expected Neo4j-backed plan for case 01.
+
+## Timed live judging rehearsal
+
+The complete flow took **2:23.8** at 1366 × 768 using synthesized narration at a 140-word-per-minute setting and an eight-second simulated judge pause. Both message analyses made fresh Nebius Token Factory calls. Neo4j Aura matched rooms in all three decisions.
+
+| Live decision | Click to verdict | Observed result |
+| --- | ---: | --- |
+| Recover from the outage | 2.36 s | One of six assignments works. Two guarantees kept, three room moves, and Chika’s tub preference unmet. |
+| Edit Chika’s reply to guarantee the tub | 2.23 s | Zero of six assignments work. Three guests need two qualifying rooms. |
+| Reopen 901 | 1.11 s | Two of 24 assignments work. Three guarantees kept and zero moves. Matching reused the message evidence from the edited reply. |
+
+The pilot found that **Run uncached** was partly below the fold. It is now next to **Find a plan** and also available inside the evidence drawer. Both controls passed the projector and narrow layout checks. [Updated run of show](DEMO.md)
 
 ## Browser acceptance
 

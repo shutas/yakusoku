@@ -1,18 +1,72 @@
-# Three-minute live demo
+# Three-minute judging demo
 
-Start the desk with `make dev` and open [Yakusoku](http://127.0.0.1:5173). Use case **01 · Room outage**, leave 901 out of service, and reset before the clock starts. Check **Live · Nebius Token Factory** and **Neo4j ready**. For a graph-backed run without venue Wi-Fi, use `YAKUSOKU_ENV_FILE=.env.graph make dev` after `make graph`, then choose **Rehearsal · sample messages**. The screens below are a presentation backup.
+## Before the clock
 
-| Clock | Show and say |
-| --- | --- |
-| 0:00–0:20 | Point to rooms 901 and 302. “It’s almost check-in. Aya’s room just went out of service. Room 302 is empty. Could we put her there?” |
-| 0:20–0:50 | Choose **Run uncached** in live mode or **Find a plan** in rehearsal. Open Aya’s thread. Point to **9階のお部屋を確約いたします。** The hotel guaranteed the ninth floor. Open Chika’s thread and point to the original reply and its availability condition. |
-| 0:50–1:25 | Point to the three moves. “The desk checked all six assignments. Exactly one keeps both guarantees. Aya takes 902, Ben takes 301, and Chika takes 302. Chika’s bathtub preference is still visible.” |
-| 1:25–2:00 | In Chika’s thread let the judge choose **Use guaranteed reply**. Read the new sentence, **バスタブ付きのお部屋を確約いたします。** Select **Find a plan** in the drawer. |
-| 2:00–2:30 | Show **No valid plan**. “Three guests need rooms, but only two rooms qualify for their guarantees.” Point to the 302 explanation. Select **Inspect promises** to open the original replies. |
-| 2:30–2:50 | Return to the desk and turn room 901 back on. “Now two full assignments work. The desk keeps the original three room numbers, so there are zero moves.” |
-| 2:50–3:00 | Name the modes shown on screen, then close. “Nebius extracts the promises. Neo4j matches them to eligible rooms. Live extraction took under 1.6 seconds per case in our uncached run. This preview covers one night.” |
+Start the live desk with `make dev` and open [Yakusoku](http://127.0.0.1:5173). Select **01 · Room outage** and choose **Reset demo**. Confirm that 901 is out of service, 302 is empty, and the status shows **Live · Nebius Token Factory** and **Neo4j ready**. Keep the room board and decision panel in view.
 
-For a follow-up, select **06 · Ambiguous reply**. Choose **Find a plan**. The desk asks whether the hotel confirmed the bathtub or breakfast and waits for clarification.
+## Run of show
+
+### 0:00 · Start at the front desk
+
+Point first to **901** and then to the **Empty** label on **302**.
+
+> It’s nearly check-in at Aoyama House. Room nine-oh-one has gone out of service, and Aya is about to arrive. Room three-oh-two is empty. At a busy front desk, that looks like the obvious move. Before I offer it to Aya, I need to know what the hotel promised her.
+
+### 0:17 · Find the one valid move sequence
+
+In **Tonight’s decision**, choose **Run uncached**. Let the analysis run while you name both sponsors.
+
+> I’ll check the original booking correspondence. Nebius reads the Japanese and English messages and identifies the hotel’s promises. Neo4j finds which available rooms can keep them.
+
+When **Valid room plan** appears, point to **1 of 6**, the three moves, and the amber preference notice.
+
+> Only one of six assignments keeps both guarantees. Aya goes to nine-oh-two, Ben takes three-oh-one, and Chika takes three-oh-two. Ben still gets his guaranteed bathtub, and Chika’s unmet bathtub preference stays visible.
+
+### 0:44 · Show the original promise
+
+Open **Aya’s messages**. Point to **9階のお部屋を確約いたします。** and its English gloss. Then choose **Back to desk**.
+
+> Here’s the hotel’s original Japanese reply, with an English gloss underneath. The hotel guaranteed Aya the ninth floor. Room three-oh-two is on the third floor. That’s why the obvious move would break a promise.
+
+### 0:58 · Change Chika’s reply
+
+Open the amber **Chika’s bathtub preference is unmet** notice. Point to the availability condition in the hotel’s reply.
+
+> Chika asked for a bathtub, too. The hotel said it depended on availability that day. That’s a preference the receptionist should see, even when there’s no room left that meets it.
+
+> Let’s change just one sentence. Please choose Use guaranteed reply.
+
+Leave a short pause for the judge to click **Use guaranteed reply**. If they leave it to you, select it yourself. Point to **バスタブ付きのお部屋を確約いたします。** in the same thread.
+
+> The hotel now guarantees Chika a bathtub. The room inventory is exactly the same. I’ll check those same rooms again.
+
+Choose **Run uncached** in the drawer. The desk closes the drawer and returns to the decision.
+
+### 1:32 · Explain the shortfall
+
+Point to **Shortfall of 1**, the qualifying rooms, and the explanation for **302**.
+
+> Now there is no valid plan. Aya can only use nine-oh-two. Ben and Chika both need a bathtub, so they can use three-oh-one or nine-oh-two. Three guests are competing for two qualifying rooms. The empty room is on the third floor and has a shower. It satisfies none of those guarantees.
+
+### 1:51 · Reopen 901
+
+> Maintenance has cleared room nine-oh-one. I’ll switch it back on.
+
+Turn on **Room 901 in service** on the room board. The plan updates automatically.
+
+> The desk already has the message evidence, so this time it only checks the rooms.
+
+Point to **2 of 24**, **3 guarantees kept**, and **0 room changes**.
+
+> Two of twenty-four assignments work. The best option keeps everyone in their original room. All three guarantees are kept with zero moves.
+
+### 2:09 · Close
+
+> Yakusoku gives the front desk a room plan they can explain, with the original message behind each promise. When the rooms can’t cover those promises, it shows exactly where the shortage is. This is a preview for tonight’s arrivals.
+
+Aim to finish around **2:24** and leave the reopened plan on screen for questions. The timed rehearsal included an eight-second pause for the judge to choose Chika’s reply. For a follow-up, **06 · Ambiguous reply** shows a case that needs clarification before the desk can match rooms. [Rehearsal timings](RESULTS.md#timed-live-judging-rehearsal)
+
+If venue connectivity drops, use the backup screens or start `YAKUSOKU_ENV_FILE=.env.graph make dev` after `make graph`. That setup uses **Rehearsal · sample messages** with local Neo4j.
 
 ## Backup screens
 

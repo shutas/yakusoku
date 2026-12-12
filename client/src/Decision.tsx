@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ArrowRight, Check, CircleHelp, ClipboardCheck, DoorOpen, GitCompareArrows, LoaderCircle, MessageSquareText, ShieldAlert, Sparkles, TriangleAlert } from 'lucide-react';
+import { ArrowRight, Check, CircleHelp, ClipboardCheck, DoorOpen, FlaskConical, GitCompareArrows, LoaderCircle, MessageSquareText, ShieldAlert, Sparkles, TriangleAlert } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { count, featureLabel, ordered } from './copy';
 import { bathroomLabel } from './RoomBoard';
@@ -15,6 +15,7 @@ interface Props {
   inspectRoom: (room: string) => void;
   toggleCompare: () => void;
   find: () => void;
+  runUncached?: () => void;
   retry: () => void;
   rehearse: () => void;
   tryLive: () => void;
@@ -226,7 +227,7 @@ function Review({ result, open }: { result: Analysis; open: (guest: string) => v
 }
 
 export function Decision(props: Props) {
-  const { scenario, result, problem, stage, find, open } = props;
+  const { scenario, result, problem, stage, find, runUncached, open } = props;
   const progress = stage === 'reading' ? 'Reading guest messages' : 'Checking room assignments';
   const announcement = stage ? progress : problem ? problem.description : result?.status === 'feasible'
     ? 'Valid room plan. ' + statistics(result) + '. ' + count(result.changes!, 'room change') + '.'
@@ -240,9 +241,16 @@ export function Decision(props: Props) {
           <span className="panel-icon"><ClipboardCheck size={20} /></span>
           <div><h2 id="decision-heading">Tonight’s decision</h2><p>Room reassignment preview</p></div>
         </div>
-        <button type="button" className="button button-primary find-button" onClick={find} disabled={Boolean(stage)}>
-          {stage ? <LoaderCircle size={16} className="spin" /> : <Sparkles size={16} />}{stage ? 'Analyzing…' : 'Find a plan'}
-        </button>
+        <div className="analysis-actions">
+          {runUncached && (
+            <button type="button" className="button button-quiet uncached-button" onClick={runUncached} disabled={Boolean(stage)}>
+              <FlaskConical size={15} /> Run uncached
+            </button>
+          )}
+          <button type="button" className="button button-primary find-button" onClick={find} disabled={Boolean(stage)}>
+            {stage ? <LoaderCircle size={16} className="spin" /> : <Sparkles size={16} />}{stage ? 'Analyzing…' : 'Find a plan'}
+          </button>
+        </div>
       </header>
       <div className="sr-only" role="status" aria-live="polite" aria-atomic="true">{announcement}</div>
       <div className="decision-body" aria-busy={Boolean(stage)}>

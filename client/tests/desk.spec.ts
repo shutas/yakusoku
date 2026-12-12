@@ -124,6 +124,45 @@ test('clarification, keyboard evidence, and two resets', async ({ page }) => {
   await expect(page.getByText('Not analyzed', { exact: true })).toHaveCount(3);
 });
 
+test('uncached analysis is above the fold and available after editing in the drawer', async ({ page }) => {
+  await page.route('**/api/health', async (route) => {
+    const response = await route.fetch();
+    const body = await response.json();
+    body.nebius.configured = true;
+    await route.fulfill({ response, json: body });
+  });
+  await page.route('**/api/analyze', async (route) => {
+    const payload = route.request().postDataJSON();
+    const response = await route.fetch({ postData: { ...payload, mode: 'rehearsal' } });
+    await route.fulfill({ response });
+  });
+  const nextAnalysis = () => page.waitForRequest((request) => request.url().endsWith('/api/analyze') && request.method() === 'POST');
+  await page.goto('/');
+
+  const decision = page.getByRole('region', { name: 'Tonight’s decision' });
+  const uncached = decision.getByRole('button', { name: 'Run uncached' });
+  await expect(uncached).toBeVisible();
+  const bounds = await uncached.boundingBox();
+  expect(bounds && bounds.y + bounds.height).toBeLessThan(page.viewportSize()!.height);
+
+  const recovery = nextAnalysis();
+  await uncached.click();
+  expect((await recovery).postDataJSON()).toMatchObject({ mode: 'live', bypass_cache: true });
+  await expect(decision.getByRole('heading', { name: 'Valid room plan' })).toBeVisible();
+
+  await page.setViewportSize({ width: 360, height: 760 });
+  await page.getByRole('button', { name: 'View Chika’s messages' }).click();
+  const drawer = page.getByRole('dialog');
+  await expect(drawer).toBeVisible();
+  expect(await drawer.evaluate((element) => element.scrollWidth)).toBe(360);
+  await drawer.getByRole('button', { name: 'Use guaranteed reply' }).click();
+  const blocked = nextAnalysis();
+  await drawer.getByRole('button', { name: 'Run uncached' }).click();
+  expect((await blocked).postDataJSON()).toMatchObject({ mode: 'live', bypass_cache: true });
+  await expect(drawer).toHaveCount(0);
+  await expect(decision.getByRole('heading', { name: 'No valid plan' })).toBeVisible();
+});
+
 test('reset and availability controls supersede a delayed response', async ({ page }) => {
   let release = () => {};
   let signalArrived = () => {};

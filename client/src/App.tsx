@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Building2, ChevronDown, FlaskConical, KeyRound, LoaderCircle, Network, RotateCcw, Sparkles } from 'lucide-react';
+import { Building2, ChevronDown, KeyRound, LoaderCircle, Network, RotateCcw, Sparkles } from 'lucide-react';
 import { caseTitle } from './copy';
 import { Decision } from './Decision';
 import { EvidenceDrawer, Guests } from './Evidence';
@@ -66,6 +66,7 @@ export function App() {
 
   const conflict = analysis?.conflict?.guests ?? [];
   const guest = scenario?.reservations.find((item) => item.guest === openGuest);
+  const runUncached = mode === 'live' && health?.nebius.configured ? () => find(true) : undefined;
 
   return (
     <>
@@ -136,7 +137,7 @@ export function App() {
             <Decision scenario={scenario} result={analysis} problem={desk.problem} stage={stage}
               compare={compare} toggleCompare={() => setCompare((value) => !value)}
               inspectedRoom={inspected} inspectRoom={setInspected}
-              find={() => find()} retry={() => { clearView(); desk.retry(); }}
+              find={() => find()} runUncached={runUncached} retry={() => { clearView(); desk.retry(); }}
               rehearse={() => { clearView(); desk.switchAndAnalyze('rehearsal'); }}
               tryLive={() => { clearView(); desk.switchAndAnalyze('live'); }}
               restore={() => pick(scenario.case_id)} open={setOpenGuest} reopen={toggleRoom} />
@@ -152,18 +153,14 @@ export function App() {
 
         {scenario && <footer className="workspace-footer">
           <span><i className="dot green" /> Fictional property · One night</span>
-          {mode === 'live' && health?.nebius.configured && (
-            <button className="text-button" type="button" disabled={Boolean(stage)} onClick={() => find(true)}>
-              <FlaskConical size={15} /> Run uncached
-            </button>
-          )}
         </footer>}
       </main>
       {guest && scenario && (
         <EvidenceDrawer guest={guest} guests={scenario.reservations} evidence={evidence.get(guest.guest)}
           questions={analysis?.questions.filter((item) => item.guest === guest.guest) ?? []}
           conflict={conflict} open={setOpenGuest} close={() => setOpenGuest(null)} busy={Boolean(stage)}
-          edit={(name, index, text) => { clearView(); desk.editMessage(name, index, text); }} analyze={() => find()} />
+          edit={(name, index, text) => { clearView(); desk.editMessage(name, index, text); }}
+          analyze={() => find()} runUncached={runUncached} />
       )}
     </>
   );

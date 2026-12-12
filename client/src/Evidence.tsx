@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowRight, ChevronRight, CircleHelp, Clock3, FileText, MessageSquareText, Pencil, ShieldCheck, X } from 'lucide-react';
+import { ArrowRight, ChevronRight, CircleHelp, Clock3, FileText, FlaskConical, MessageSquareText, Pencil, ShieldCheck, X } from 'lucide-react';
 import { chikaRequest, conditionalReply, eventLabel, featureLabel, glosses, guaranteedReply, ordered, sourceLabel, stateLabel } from './copy';
 import type { Commitment, Evidence, Question, Reservation } from './types';
 
@@ -59,10 +59,11 @@ interface DrawerProps {
   close: () => void;
   edit: (guest: string, index: number, text: string) => void;
   analyze: () => void;
+  runUncached?: () => void;
   busy: boolean;
 }
 
-export function EvidenceDrawer({ guest, guests, evidence, questions, conflict, open, close, edit, analyze, busy }: DrawerProps) {
+export function EvidenceDrawer({ guest, guests, evidence, questions, conflict, open, close, edit, analyze, runUncached, busy }: DrawerProps) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [editing, setEditing] = useState<number | null>(null);
   const [draft, setDraft] = useState('');
@@ -193,11 +194,18 @@ export function EvidenceDrawer({ guest, guests, evidence, questions, conflict, o
               </div>
             </section>
           )}
-          {changed && <p className="edit-notice" role="status">Message saved. Find a plan to use the edited reply.</p>}
+          {changed && <p className="edit-notice" role="status">Message saved. Run the analysis to use the edited reply.</p>}
         </div>
         <footer className="drawer-footer">
           <button type="button" className="button button-quiet" onClick={dismiss}>Back to desk</button>
-          <button type="button" className="button button-primary" disabled={busy} onClick={analyze}>Find a plan <ArrowRight size={16} /></button>
+          <div className="analysis-actions">
+            {runUncached && (
+              <button type="button" className="button button-quiet uncached-button" disabled={busy} onClick={runUncached}>
+                <FlaskConical size={15} /> Run uncached
+              </button>
+            )}
+            <button type="button" className="button button-primary" disabled={busy} onClick={analyze}>Find a plan <ArrowRight size={16} /></button>
+          </div>
         </footer>
       </div>
     </dialog>
