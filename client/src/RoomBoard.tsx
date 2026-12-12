@@ -2,6 +2,7 @@ import { Bath, ChevronDown, CircleAlert, DoorClosed, DoorOpen, LayoutGrid, Lock,
 import { ordered } from './copy';
 import { useLanguage } from './language';
 import type { Language } from './language';
+import { isAssignable } from './rooms';
 import type { Analysis, Room, Scenario } from './types';
 
 interface Props {
@@ -16,10 +17,6 @@ interface Props {
 export function bathroomLabel(bathroom: Room['bathroom'], language: Language) {
   if (language === 'ja') return bathroom === 'bathtub' ? 'バスタブ付き' : 'シャワーのみ';
   return bathroom === 'bathtub' ? 'Bathtub' : 'Shower only';
-}
-
-export function isAssignable(room: Room) {
-  return room.available && !room.occupied;
 }
 
 export function RoomBoard({ scenario, decision, inspectedRoom, toggleRoom, assignGuest, inspectRoom }: Props) {

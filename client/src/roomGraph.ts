@@ -1,3 +1,4 @@
+import { roomFeatures } from './rooms';
 import type { Commitment, Feature, GraphEdge, GraphNode, GraphSnapshot, Scenario } from './types';
 
 export function deskGraph(scenario: Scenario, commitments: Commitment[]): GraphSnapshot {
@@ -9,11 +10,7 @@ export function deskGraph(scenario: Scenario, commitments: Commitment[]): GraphS
     const id = 'room:' + room.number;
     nodes.push({ id, kind: 'room', room: room.number, floor: room.floor, bathroom: room.bathroom,
       available: room.available, occupied: room.occupied });
-    const offers: Feature[] = [];
-    if (room.floor === 3) offers.push('floor_3');
-    if (room.floor === 9) offers.push('floor_9');
-    if (room.bathroom === 'bathtub') offers.push('bathtub');
-    for (const feature of offers) {
+    for (const feature of roomFeatures(room)) {
       features.add(feature);
       edges.push({ from: id, to: 'feature:' + feature, kind: 'OFFERS' });
     }

@@ -33,6 +33,8 @@ Chromium loaded the bundled Inter font and verified the doorway-and-check logo i
 
 The gray occupied cards showed dark navy lettering with a contrast ratio of **6.74:1** for the **Occupied** label. After Chika’s guarantee, **Best available plan** listed Aya in 102, Ben in 302, and Chika in 202. Aya’s row flagged her unmet third-floor guarantee. Selecting Aya opened the hotel’s reply, and selecting an excluded room opened its eligibility details.
 
+Valid plans listed only proposed room changes. Chika’s correspondence showed **Bathtub · Preference met** while she was assigned to room 202. The proposed move to 102 displayed an amber notice in the plan.
+
 ## Timed live judging rehearsal
 
 The initial spoken rehearsal took **2:23.8** at 1366 × 768 using narration at 140 words per minute and an eight-second judge pause. The updated flow below was checked in the production browser at the same resolution. Each room check made fresh Nebius Token Factory calls for all three threads. Neo4j Aura matched rooms in all three decisions.

@@ -166,6 +166,7 @@ function Desk({ onLanguageChange }: { onLanguageChange: (language: Language) => 
         analyze={() => { setInspected(null); desk.analyze(); }} openEvidence={(name) => { setShowGraph(false); setOpenGuest(name); }} />}
       {guest && scenario && (
         <EvidenceDrawer guest={guest} guests={scenario.reservations} evidence={evidence.get(guest.guest)}
+          room={scenario.rooms.find(({ number }) => number === guest.assigned_room)}
           questions={analysis?.questions.filter((item) => item.guest === guest.guest) ?? []}
           conflict={conflict} open={setOpenGuest} close={() => setOpenGuest(null)} busy={Boolean(stage)}
           edit={(name, index, text) => { setInspected(null); desk.editMessage(name, index, text); }}

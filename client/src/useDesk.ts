@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { isAssignable } from './RoomBoard';
+import { isAssignable } from './rooms';
 import type { Analysis, Evidence, Health, Problem, Scenario, Stage } from './types';
 
 const networkProblem: Problem = {

@@ -61,7 +61,9 @@ test('room outage, guarantee edit, and verified reopening use the same baseline'
   for (const route of ['Room 301 to 302', 'Room 302 to 202', 'Room 202 to 102']) {
     await expect(decision.locator('[aria-label="' + route + '"]')).toBeVisible();
   }
-  await expect(decision.getByRole('button', { name: /Chika’s bathtub preference is unmet/ })).toBeVisible();
+  await expect(decision.getByRole('button', { name: 'Chika’s bathtub preference is unmet in this plan.' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'View Chika’s messages' }).locator('.commitment-chip.met'))
+    .toHaveText('Bathtub · Preference met');
   if (process.env.YAKUSOKU_EXPECT_NEO4J === '1') {
     await expect(page.getByLabel('Room matching status').getByText('Neo4j matching')).toBeVisible();
     await page.getByRole('button', { name: 'View graph' }).click();
@@ -83,6 +85,8 @@ test('room outage, guarantee edit, and verified reopening use the same baseline'
   await expect(page.getByRole('combobox', { name: 'Assigned guest for room 302' })).toHaveValue('Ben');
 
   await decision.getByRole('button', { name: /Chika’s bathtub preference is unmet/ }).click();
+  await expect(drawer.getByText('Assigned room 202', { exact: true })).toBeVisible();
+  await expect(drawer.getByText('Bathtub · Preference met', { exact: true })).toBeVisible();
   await expect(drawer.getByText('We have noted your preference. It depends on availability that day.')).toBeVisible();
   await drawer.getByRole('button', { name: 'Use guaranteed reply' }).click();
   await expect(drawer.locator('blockquote').last()).toHaveText('We guarantee a room with a bathtub.');
@@ -138,9 +142,8 @@ test('room outage, guarantee edit, and verified reopening use the same baseline'
   await expect(decision.getByRole('button', { name: 'Apply plan' })).toHaveCount(0);
   await expect(decision.locator('.plan-actions')).toHaveCount(0);
   await expect(decision.getByText('Guarantees kept', { exact: true }).locator('..')).toHaveText('3Guarantees kept');
-  for (const route of ['Room 301 to 301', 'Room 302 to 302', 'Room 202 to 202']) {
-    await expect(decision.locator('[aria-label="' + route + '"]')).toBeVisible();
-  }
+  await expect(decision.getByRole('list', { name: 'Proposed room assignments' })).toHaveCount(0);
+  await expect(decision.getByText('Current assignments', { exact: true })).toBeVisible();
   if (process.env.YAKUSOKU_EXPECT_NEO4J === '1') {
     await expect(page.getByLabel('Room matching status').getByText('Neo4j matching')).toBeVisible();
   }
@@ -200,6 +203,11 @@ test('the room board accepts manual changes and applies the current plan in one 
   await expect(page.getByRole('button', { name: 'View Ben’s messages' })).toContainText('No room assigned');
   await check.click();
   await expect(decision.getByRole('heading', { name: 'Valid room plan' })).toBeVisible();
+  const moves = decision.getByRole('list', { name: 'Proposed room assignments' });
+  await expect(moves.getByRole('listitem')).toHaveCount(2);
+  await expect(moves.getByRole('button', { name: /^Aya/ })).toHaveCount(0);
+  await expect(moves.locator('[aria-label="Assign room 202"]')).toBeVisible();
+  await expect(moves.locator('[aria-label="Room 202 to 102"]')).toBeVisible();
   expect(checks[1]).toMatchObject({ scenario: { reservations: expect.arrayContaining([
     expect.objectContaining({ guest: 'Ben', assigned_room: null }),
   ]) } });
@@ -208,6 +216,8 @@ test('the room board accepts manual changes and applies the current plan in one 
   await expect(assigned('302')).toHaveValue('Aya');
   await expect(assigned('202')).toHaveValue('Ben');
   await expect(assigned('102')).toHaveValue('Chika');
+  await expect(page.getByRole('button', { name: 'View Chika’s messages' }).locator('.commitment-chip.requested'))
+    .toHaveText('Bathtub · Preference');
   await expect(apply).toHaveCount(0);
   expect(checks).toHaveLength(2);
 });
@@ -321,6 +331,7 @@ test('only the language menu switches the desk, chat and graph language', async 
   await page.getByRole('combobox', { name: 'Language' }).selectOption('ja');
   await expect(page.locator('html')).toHaveAttribute('lang', 'ja');
   await expect(page.getByRole('heading', { name: '配室案が見つかりました' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'チカ様のメッセージを表示' })).toContainText('バスタブ付き · 希望を満たす');
   await page.getByRole('button', { name: 'ベン様のメッセージを表示' }).click();
   const drawer = page.getByRole('dialog');
   await expect(drawer.getByText('お部屋にはバスタブがありますか？')).toBeVisible();

@@ -1,14 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowRight, ChevronRight, CircleHelp, Clock3, FileText, MessageSquareText, Pencil, ShieldCheck, X } from 'lucide-react';
+import { ArrowRight, Check, ChevronRight, CircleHelp, Clock3, FileText, MessageSquareText, Pencil, ShieldCheck, X } from 'lucide-react';
 import { chikaRequest, conditionalReply, eventLabel, featureLabel, guaranteedReply, messageLanguage, ordered, shownMessage, sourceLabel, stateLabel } from './copy';
 import { localized, questionText, useLanguage } from './language';
-import type { Commitment, Evidence, Message, Question, Reservation, Scenario } from './types';
+import { isAssignable, roomFeatures } from './rooms';
+import type { Commitment, Evidence, Message, Question, Reservation, Room, Scenario } from './types';
 
-export function CommitmentChip({ item }: { item: Commitment }) {
-  const { language } = useLanguage();
-  const Icon = { guaranteed: ShieldCheck, requested: Clock3, released: FileText, unclear: CircleHelp }[item.state];
-  return <span className={'commitment-chip ' + item.state}><Icon size={13} />
-    {localized(featureLabel[item.feature], language)} · {localized(stateLabel[item.state], language)}
+function CommitmentChip({ item, room }: { item: Commitment; room?: Room }) {
+  const { t, language } = useLanguage();
+  const met = item.state === 'requested' && room && isAssignable(room) && roomFeatures(room).includes(item.feature);
+  const Icon = met ? Check : { guaranteed: ShieldCheck, requested: Clock3, released: FileText, unclear: CircleHelp }[item.state];
+  return <span className={'commitment-chip ' + (met ? 'met' : item.state)}><Icon size={13} />
+    {localized(featureLabel[item.feature], language)} · {met ? t('Preference met', '希望を満たす') : localized(stateLabel[item.state], language)}
   </span>;
 }
 
@@ -22,7 +24,6 @@ interface GuestProps {
 export function Guests({ scenario, evidence, conflict, open }: GuestProps) {
   const { t, name } = useLanguage();
   const { reservations: guests, rooms } = scenario;
-  const closedRooms = new Set(rooms.filter((room) => !room.available).map((room) => room.number));
   return (
     <section className="panel guest-board" aria-labelledby="guests-heading">
       <header className="panel-header">
@@ -34,28 +35,28 @@ export function Guests({ scenario, evidence, conflict, open }: GuestProps) {
         <span className="guest-count">{t(guests.length + ' arrivals', '到着予定 ' + guests.length + '名')}</span>
       </header>
       <div className="guest-grid">
-        {ordered(guests).map((item) => {
-          const details = evidence.get(item.guest);
-          const guest = name(item.guest);
-          const room = item.assigned_room;
-          const outOfService = room !== null && closedRooms.has(room);
-          const roomLabel = room === null ? t('No room assigned', '未配室')
-            : outOfService ? t('Room ' + room + ' out of service', room + '号室は使用停止中')
-              : t('Room ' + room, room + '号室');
+        {ordered(guests).map(({ guest: id, assigned_room }) => {
+          const details = evidence.get(id);
+          const guest = name(id);
+          const room = rooms.find(({ number }) => number === assigned_room);
+          const outOfService = room?.available === false;
+          const roomLabel = assigned_room === null ? t('No room assigned', '未配室')
+            : outOfService ? t('Room ' + assigned_room + ' out of service', assigned_room + '号室は使用停止中')
+              : t('Room ' + assigned_room, assigned_room + '号室');
           return (
-            <button type="button" className={'guest-button' + (conflict.includes(item.guest) ? ' in-conflict' : '')}
-              aria-label={t('View ' + guest + '’s messages', guest + '様のメッセージを表示')} key={item.guest} onClick={() => open(item.guest)}>
+            <button type="button" className={'guest-button' + (conflict.includes(id) ? ' in-conflict' : '')}
+              aria-label={t('View ' + guest + '’s messages', guest + '様のメッセージを表示')} key={id} onClick={() => open(id)}>
               <span className="guest-top">
                 <span className="guest-avatar">{[...guest][0]}</span>
                 <span className="guest-name">
                   <strong>{guest}</strong>
-                  <span className={room === null || outOfService ? 'assignment-issue' : undefined}>{roomLabel}</span>
+                  <span className={assigned_room === null || outOfService ? 'assignment-issue' : undefined}>{roomLabel}</span>
                 </span>
                 <ChevronRight size={17} className="guest-open" />
               </span>
               <span className="guest-chips">
                 {details?.commitments.length
-                  ? details.commitments.map((commitment) => <CommitmentChip item={commitment} key={commitment.feature} />)
+                  ? details.commitments.map((commitment) => <CommitmentChip item={commitment} room={room} key={commitment.feature} />)
                   : <span className="muted-text">{details ? t('No in-scope promises', '対象の確約なし') : t('Not analyzed', '未分析')}</span>}
               </span>
             </button>
@@ -69,6 +70,7 @@ export function Guests({ scenario, evidence, conflict, open }: GuestProps) {
 interface DrawerProps {
   guest: Reservation;
   guests: Reservation[];
+  room?: Room;
   evidence: Evidence | undefined;
   questions: Question[];
   conflict: string[];
@@ -79,7 +81,7 @@ interface DrawerProps {
   busy: boolean;
 }
 
-export function EvidenceDrawer({ guest, guests, evidence, questions, conflict, open, close, edit, analyze, busy }: DrawerProps) {
+export function EvidenceDrawer({ guest, guests, room, evidence, questions, conflict, open, close, edit, analyze, busy }: DrawerProps) {
   const { language, t, name } = useLanguage();
   const dialog = useRef<HTMLDialogElement>(null);
   const [editing, setEditing] = useState<number | null>(null);
@@ -153,7 +155,7 @@ export function EvidenceDrawer({ guest, guests, evidence, questions, conflict, o
             <span className="thread-source">{evidence ? localized(sourceLabel[evidence.source], language) : t('Not analyzed', '未分析')}</span>
           </div>
           {active.length > 0 && (
-            <div className="thread-commitments">{active.map((item) => <CommitmentChip item={item} key={item.feature} />)}</div>
+            <div className="thread-commitments">{active.map((item) => <CommitmentChip item={item} room={room} key={item.feature} />)}</div>
           )}
           {released.length > 0 && (
             <div className="thread-commitments released-history">

@@ -20,7 +20,7 @@ In **Assignment check**, choose **Check assignments**. Let the analysis run whil
 
 When **Valid room plan** appears, point to **1 of 6**, the three moves, and the amber preference notice.
 
-> Only one of six assignments keeps both guarantees. Aya goes to 302, Ben takes 202, and Chika takes 102. Ben still gets his guaranteed bathtub, and Chika’s unmet bathtub preference stays visible.
+> Only one of six assignments keeps both guarantees. Aya goes to 302, Ben takes 202, and Chika takes 102. Ben still gets his guaranteed bathtub. The proposed move would cost Chika the bathtub she requested.
 
 ### 0:44 · Show the original promise
 
@@ -30,7 +30,7 @@ Open **Aya’s messages**. Point to the hotel’s reply on the right and its gua
 
 ### 0:58 · Change Chika’s reply
 
-Open the amber **Chika’s bathtub preference is unmet** notice. Point to the availability condition in the hotel’s reply.
+Open the amber **Chika’s bathtub preference is unmet in this plan** notice. Point to the availability condition in the hotel’s reply.
 
 > Chika asked for a bathtub, too. The hotel said it depended on availability that day. That’s a preference the receptionist should see, even when there’s no room left that meets it.
 

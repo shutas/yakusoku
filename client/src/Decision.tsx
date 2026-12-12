@@ -72,12 +72,14 @@ function Feasible({ result, scenario, apply, open }: {
   const unmet = result.unmet!;
   const countKeeps = result.guarantees_kept!;
   const changes = result.changes!;
+  const moves = ordered(scenario.reservations.filter(({ guest, assigned_room }) => plan[guest] !== assigned_room));
   const proposedByRoom = new Map(Object.entries(plan).map(([guest, room]) => [room, guest]));
   const stats = statistics(result, language);
 
   return (
     <>
-      <Verdict tone="feasible" icon={<Check size={24} />} label={t('Proposed', '提案')} title={t('Valid room plan', '配室案が見つかりました')}>
+      <Verdict tone="feasible" icon={<Check size={24} />} title={t('Valid room plan', '配室案が見つかりました')}
+        label={changes > 0 ? t('Proposed', '提案') : t('Current assignments', '現在の配室')}>
         <p>{t(stats + (result.valid === 1 ? ' keeps' : ' keep') + ' every guarantee.', stats + 'の配室案がすべての確約を満たします。')}</p>
       </Verdict>
       <div className="decision-stats">
@@ -85,26 +87,26 @@ function Feasible({ result, scenario, apply, open }: {
         <div><strong>{changes}</strong><span>{t(changes === 1 ? 'Room change' : 'Room changes', '客室変更')}</span></div>
         <div className={unmet.length ? 'amber-stat' : ''}><strong>{unmet.length}</strong><span>{t(unmet.length === 1 ? 'Unmet preference' : 'Unmet preferences', '満たせない希望')}</span></div>
       </div>
-      <ul className="plan-list" aria-label={t('Proposed room assignments', '配室の提案')} key={result.revision}>
-        {ordered(scenario.reservations).map(({ guest, assigned_room }) => {
-          const destination = plan[guest];
-          const moved = assigned_room !== destination;
-          const releaseTo = assigned_room === null ? undefined : proposedByRoom.get(assigned_room);
-          const promises = result.commitments.filter((item) => item.guest === guest && item.state === 'guaranteed');
-          const reason = !moved ? t('Keeps the tentative booking', '仮配室のまま') : promises.length
-            ? t('Keeps the ' + list(promises.map((item) => guaranteeLabel[item.feature])) + (promises.length === 1 ? ' guarantee' : ' guarantees'),
-              list(promises.map((item) => localized(featureLabel[item.feature], language))) + 'の確約を守る')
-            : releaseTo ? t('Frees ' + assigned_room + ' for ' + name(releaseTo), name(releaseTo) + '様に' + assigned_room + '号室を確保')
-              : t('Uses an available room', '空いている客室を利用');
-          return (
-            <AssignmentRow key={guest} guest={guest} current={assigned_room} destination={destination} reason={reason} open={open} />
-          );
-        })}
-      </ul>
+      {moves.length > 0 && (
+        <ul className="plan-list" aria-label={t('Proposed room assignments', '配室の提案')} key={result.revision}>
+          {moves.map(({ guest, assigned_room }) => {
+            const releaseTo = assigned_room === null ? undefined : proposedByRoom.get(assigned_room);
+            const promises = result.commitments.filter((item) => item.guest === guest && item.state === 'guaranteed');
+            const reason = promises.length
+              ? t('Keeps the ' + list(promises.map((item) => guaranteeLabel[item.feature])) + (promises.length === 1 ? ' guarantee' : ' guarantees'),
+                list(promises.map((item) => localized(featureLabel[item.feature], language))) + 'の確約を守る')
+              : releaseTo ? t('Frees ' + assigned_room + ' for ' + name(releaseTo), name(releaseTo) + '様に' + assigned_room + '号室を確保')
+                : t('Uses an available room', '空いている客室を利用');
+            return (
+              <AssignmentRow key={guest} guest={guest} current={assigned_room} destination={plan[guest]} reason={reason} open={open} />
+            );
+          })}
+        </ul>
+      )}
       {unmet.map(({ guest, feature }) => (
         <button key={guest + ':' + feature} type="button" className="preference-note" onClick={() => open(guest)}>
-          <TriangleAlert size={16} /><span>{t(name(guest) + '’s ' + featureLabel[feature][0].toLowerCase() + ' preference is unmet.',
-            name(guest) + '様の「' + featureLabel[feature][1] + '」の希望を満たせません。')}</span><ArrowRight size={15} />
+          <TriangleAlert size={16} /><span>{t(name(guest) + '’s ' + featureLabel[feature][0].toLowerCase() + ' preference is unmet in this plan.',
+            'この配室案では' + name(guest) + '様の「' + featureLabel[feature][1] + '」の希望を満たせません。')}</span><ArrowRight size={15} />
         </button>
       ))}
       {changes > 0 && (
