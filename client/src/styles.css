@@ -72,7 +72,6 @@ svg { flex: none; stroke-width: 1.8; }
   cursor: pointer; font-size: 12.5px; font-weight: 680; text-overflow: ellipsis;
 }
 .select-control > svg { position: absolute; top: 50%; right: 9px; transform: translateY(-50%); pointer-events: none; color: #5c7491; }
-.case-control { width: clamp(142px, 14vw, 190px); }
 
 .workspace { max-width: 1260px; padding: 29px 28px 20px; margin: auto; }
 .workspace-intro { display: flex; justify-content: space-between; align-items: end; gap: 24px; margin-bottom: 23px; }
@@ -406,7 +405,6 @@ body:has(.evidence-drawer[open], .graph-dialog[open]) { overflow: hidden; }
   .topbar-inner {
     display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; padding-block: 9px;
     grid-template-areas: "brand brand brand language language language"
-                         "case case case case case case"
                          "reset reset reset graph graph graph"
                          "services services services services services services";
   }
@@ -415,7 +413,6 @@ body:has(.evidence-drawer[open], .graph-dialog[open]) { overflow: hidden; }
   .graph-button { grid-area: graph; }
   .reset-button { grid-area: reset; }
   .topbar-controls { display: contents; }
-  .case-control { grid-area: case; width: 100%; }
   .service-indicators { grid-area: services; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .brand > strong { font-size: 21px; }
   .brand-mark { width: 32px; height: 32px; }

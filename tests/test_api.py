@@ -232,17 +232,23 @@ def test_provider_contract_anonymity_paraphrase_and_every_check_is_live(model, c
             assert [item["message"] for item in messages] == list(range(1, len(messages) + 1))
             assert "inventory" not in content
             calls.append(messages)
-            is_aya = messages[1]["text"].endswith("your stay.") and len(messages) == 2
+            is_aya = messages[1]["text"] == "A room on the third level is secured for your stay."
             is_chika = messages[1]["text"].endswith("によります。")
             feature = "floor_3" if is_aya else "bathtub"
             events = [{"message": 1, "feature": feature, "kind": "request"}] if is_aya or is_chika else []
             events.append({"message": 2, "feature": feature, "kind": "conditional" if is_chika else "guarantee"})
+            if is_aya:
+                events.extend([
+                    {"message": 3, "feature": "bathtub", "kind": "request"},
+                    {"message": 4, "feature": "bathtub", "kind": "conditional"},
+                ])
             return httpx.Response(200, json=completion(json.dumps({"events": events})))
 
         async with desk(Settings(nebius_key="mock-key", nebius_model=model), use_fixtures=False) as (app, client):
             await set_mock_transport(app, inference)
             response = await post(client, case)
             assert response.status_code == 200 and decision_signature(response.json()) == EXPECTED["01"]
+            assert thread_signature(response.json(), "Aya") == expected_thread("aya_floor_and_bath")
             assert set(response.json()["sources"]["extraction"].values()) == {"live"}
             assert len(calls) == 3 and any(len(thread) == 3 for thread in calls)
             case["rooms"][0]["available"] = True

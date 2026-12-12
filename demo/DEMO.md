@@ -1,74 +1,40 @@
-# Three-minute judging demo
+# One-minute judging demo
 
 ## Before the clock
 
-Start the live desk with `make dev` and open [Yakusoku](http://127.0.0.1:8023). Select **01 · Room outage** and choose **Reset demo**. Confirm that 301 is out of service, 102 is empty, and 101 and 201 are occupied. Check **Nebius ready** and **Neo4j ready** in the menu bar. Keep the room board and assignment check in view.
+Open [Yakusoku](http://127.0.0.1:8023) in English. Run **Check assignments** once and confirm **Nebius live** and **Neo4j matching**. Choose **Reset demo** to start with 301 out of service and 102 empty.
 
 ## Run of show
 
-### 0:00 · Start at the front desk
+### 0:00 · Check the outage
 
-Point first to **301** and then to the **Empty** label on **102**.
+Point to **301** and click **Check assignments**. Speak while it runs.
 
-> It’s nearly check-in at Aoyama House. Room 301 has gone out of service, and Aya is about to arrive. Two rooms already have checked-in guests, but 102 is empty. Before I offer it to Aya, I need to know what the hotel promised her.
+> Room 301 is out of service. Aya was promised the third floor and asked for a bathtub. Nebius reads the messages. Neo4j matches the guarantees to rooms.
 
-### 0:17 · Find the one valid move sequence
+### 0:15 · Turn a preference into a guarantee
 
-In **Assignment check**, choose **Check assignments**. Let the analysis run while you name both sponsors.
+Point to Aya’s move to **302**. Open the amber notice for Chika, choose **Use guaranteed reply**, and click **Check assignments**.
 
-> I’ll check the original booking correspondence. Nebius reads the Japanese and English messages and identifies the hotel’s promises. Neo4j finds which available rooms can keep them.
+> One plan keeps both guarantees. Aya gets her bathtub. Chika would lose hers. Let’s guarantee her a bathtub and recheck.
 
-When **Valid room plan** appears, point to **1 of 6**, the three moves, and the amber preference notice.
+### 0:30 · Name the missed promise
 
-> Only one of six assignments keeps both guarantees. Aya goes to 302, Ben takes 202, and Chika takes 102. Ben still gets his guaranteed bathtub. The proposed move would cost Chika the bathtub she requested.
+Point to Aya’s row in **Best available plan**. Then turn **301** back on at its room card.
 
-### 0:44 · Show the original promise
+> Now we’re one qualifying room short. Aya would get 102. Her floor guarantee is flagged so staff know who needs an apology.
 
-Open **Aya’s messages**. Point to the hotel’s reply on the right and its guarantee label. If the judge asks to see the Japanese, choose **Back to desk**, select **Japanese** in the top menu, and reopen Aya’s conversation. Close it and use the menu to return to English before continuing.
+### 0:45 · Recover and show the graph
 
-> Here’s the hotel’s reply. The language menu also lets us read the original Japanese. The hotel guaranteed Aya the third floor. Room 102 is on the first floor. That’s why the obvious move would break a promise.
+Point to **3 guarantees kept** and **0 room changes**. Open **View graph**, select **Aya**, and point to her green guarantee and blue preference.
 
-### 0:58 · Change Chika’s reply
+> With 301 back, all three guarantees hold with zero moves. The graph traces Aya’s floor guarantee and bathtub preference to the original messages.
 
-Open the amber **Chika’s bathtub preference is unmet in this plan** notice. Point to the availability condition in the hotel’s reply.
-
-> Chika asked for a bathtub, too. The hotel said it depended on availability that day. That’s a preference the receptionist should see, even when there’s no room left that meets it.
-
-> Let’s change just one sentence. Please choose Use guaranteed reply.
-
-Leave a short pause for the judge to click **Use guaranteed reply**. If they leave it to you, select it yourself. Point to the new reply, **We guarantee a room with a bathtub.**
-
-> The hotel now guarantees Chika a bathtub. The room inventory is exactly the same. I’ll check those same rooms again.
-
-Choose **Check assignments** in the drawer. The desk closes the drawer and returns to the result.
-
-### 1:32 · Explain the shortfall
-
-Point to **Shortfall of 1** and the three assignments under **Best available plan**. Aya’s row highlights her unmet third-floor guarantee. Select room **201** on the room board to open the eligibility details when you mention the checked-in guest.
-
-> Three guests need two qualifying rooms. Room 201 has a bathtub, but someone already checked in. If we offer Aya room 102, Ben and Chika keep their bathtub guarantees with just one move overall. The desk names Aya and the third-floor guarantee we’d need to apologize for.
-
-### 1:51 · Reopen 301
-
-> Maintenance has cleared room 301. I’ll switch it back on.
-
-Turn on **Room 301 in service** on the room board. This starts a fresh live check.
-
-Point to **2 of 24**, **3 guarantees kept**, and **0 room changes**.
-
-> Two of twenty-four assignments work. The best option keeps everyone in their original room. All three guarantees are kept with zero moves.
-
-### 2:09 · Close
-
-> Yakusoku shows which promises the desk can keep and which guests need an apology. Staff can edit assignments in the room dropdowns or use Apply plan to update the whole board in one click.
-
-Aim to finish around **2:24** and leave the reopened plan on screen for questions. For an apply-plan follow-up, select **Reset demo**, run **Check assignments**, then choose **Apply plan** and point to the three updated room dropdowns. For a graph follow-up, choose **View graph** and select Aya or a room. For a clarification follow-up, choose **06 · Ambiguous reply**. [Rehearsal timings](RESULTS.md#timed-live-judging-rehearsal)
-
-If venue connectivity drops, use the backup screens.
+For an apply-plan follow-up, choose **Reset demo**, **Check assignments**, then **Apply plan**. Use the backup screens if the venue connection drops. [Rehearsal timings](RESULTS.md#timed-live-judging-rehearsal)
 
 ## Backup screens
 
-The screens show the same case 01 with a reply edit and then a room availability change. The provider indicators are visible in each capture.
+The screens follow the outage, Chika’s guarantee, and the reopening. The service indicators are visible in each capture.
 
 | A · Recover | B · Challenge | C · Reopen |
 | --- | --- | --- |
@@ -76,8 +42,8 @@ The screens show the same case 01 with a reply edit and then a room availability
 
 ## Submission copy
 
-Yakusoku helps hotel receptionists recover from room outages before check-in. It distinguishes promises from preferences in Japanese and English booking correspondence and traces each decision to the original message. In our demo, exactly one of six room assignments kept both guarantees. Adding one guarantee made the same inventory infeasible. Reopening one room restored all tentative bookings with zero moves.
+Yakusoku helps hotel receptionists recover from room outages before check-in. It distinguishes promises from preferences in Japanese and English booking correspondence and traces each decision to the original message. Aya’s booking contains both a third-floor guarantee and a bathtub preference. One of six room assignments kept both original guarantees. Adding Chika’s guarantee produced a shortfall. Reopening one room kept all three guarantees with zero moves.
 
-**Verified sponsor use** · Nebius Token Factory extracted the booking commitments and supporting message indexes. All 24 thread classifications and evidence checks passed in an uncached run. Neo4j Aura matched guarantees to eligible rooms in all seven resolved cases and rolled back each graph run. [Verification report](RESULTS.md)
+**Verified sponsor use** · Nebius Token Factory extracted the booking commitments and supporting message indexes. All 24 thread classifications and evidence checks passed in an uncached run. Neo4j Aura matched guarantees to eligible rooms in all seven resolved integration cases and rolled back each graph run. [Verification report](RESULTS.md)
 
 The team adds member details, an organizer-accessible repository URL and sponsor feedback to the submission. The organizers list a 16:00 JST cutoff and require at least one sponsor tool. [Event listing](https://luma.com/zw9ciuhc)

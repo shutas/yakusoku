@@ -34,17 +34,6 @@ export const sourceLabel: Record<Source, Bilingual> = {
   sample: ['Test data', 'テストデータ'],
 };
 
-export const caseTitle: Record<string, Bilingual> = {
-  '01': ['Room outage', '客室の利用停止'],
-  '02': ['Competing promises', '確約に合う客室が不足'],
-  '03': ['Room reopened', '客室の利用再開'],
-  '04': ['Cannot guarantee', '希望として受け付け'],
-  '05': ['Guest releases promise', '確約の取り消し'],
-  '06': ['Ambiguous reply', '返信内容が不明'],
-  '07': ['Extra bathtub', 'バスタブ付き客室を追加'],
-  '08': ['Floor preference', '希望の階がある場合'],
-};
-
 export const chikaRequest = 'できればバスタブ付きのお部屋をお願いします。';
 export const conditionalReply = 'ご希望として承りました。当日の空室状況によります。';
 export const guaranteedReply = 'バスタブ付きのお部屋を確約いたします。';
@@ -52,6 +41,10 @@ export const guaranteedReply = 'バスタブ付きのお部屋を確約いたし
 const englishTranslations = new Map([
   ['できれば3階のお部屋をお願いできますか。', 'Could I have a room on the third floor if possible?'],
   ['3階のお部屋を確約いたします。', 'We guarantee a room on the third floor.'],
+  ['ありがとうございます。できれば、バスタブ付きのお部屋にしていただけますか。',
+    'Thank you. Could I also have a room with a bathtub if possible?'],
+  ['バスタブ付きのお部屋のご希望も承りました。バスタブの有無は当日の空室状況によります。',
+    'We’ve noted your bathtub preference. It depends on availability that day.'],
   ['3階をご希望とのこと、承りました。空室状況によっては別の階になる場合がございます。',
     'We have noted your third-floor preference. Depending on availability, your room may be on another floor.'],
   ['できれば9階のお部屋をお願いできますか。', 'Could I have a room on the ninth floor if possible?'],

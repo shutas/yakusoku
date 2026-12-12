@@ -15,7 +15,6 @@ async function get<T>(url: string, signal: AbortSignal): Promise<T> {
 }
 
 export function useDesk() {
-  const [cases, setCases] = useState<Scenario[]>([]);
   const [scenario, setScenario] = useState<Scenario | null>(null);
   const [health, setHealth] = useState<Health | null>(null);
   const [loadError, setLoadError] = useState(false);
@@ -25,6 +24,7 @@ export function useDesk() {
   const [appliedChanges, setAppliedChanges] = useState<number | null>(null);
   const [stage, setStage] = useState<Stage | null>(null);
   const [problem, setProblem] = useState<Problem | null>(null);
+  const startingScenario = useRef<Scenario | null>(null);
   const revision = useRef(0);
   const pending = useRef<AbortController | null>(null);
 
@@ -37,8 +37,9 @@ export function useDesk() {
     ]).then(([scenarios, services]) => {
       if (signal.aborted) return;
       if (!scenarios.length) throw new Error('Scenarios unavailable.');
-      setCases(scenarios);
-      setScenario(scenarios[0]);
+      const opening = scenarios[0];
+      startingScenario.current = opening;
+      setScenario(opening);
       setHealth(services);
     }).catch(() => {
       if (!signal.aborted) setLoadError(true);
@@ -114,12 +115,11 @@ export function useDesk() {
     }
   }
 
-  function loadCase(id: string) {
-    const next = cases.find((item) => item.case_id === id);
-    if (!next) return;
+  function resetDemo() {
+    if (!startingScenario.current) return;
     invalidate();
     setEvidence(new Map());
-    setScenario(next);
+    setScenario(startingScenario.current);
   }
 
   function toggleRoom(number: string) {
@@ -176,8 +176,8 @@ export function useDesk() {
   }
 
   return {
-    cases, scenario, health, loadError, evidence, analysis, appliedChanges, stage, problem,
-    loadCase, toggleRoom, assignGuest, applyPlan, editMessage,
+    scenario, health, loadError, evidence, analysis, appliedChanges, stage, problem,
+    resetDemo, toggleRoom, assignGuest, applyPlan, editMessage,
     reload: () => { setLoadError(false); setLoadAttempt((attempt) => attempt + 1); },
     analyze: () => { if (scenario) void run(scenario); },
   };

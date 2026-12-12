@@ -4,7 +4,7 @@
 EXPECTED = {
     "01": ("feasible", 1, 6, ("302", "202", "102"), 3, 2, [("Chika", "bathtub")]),
     "02": ("blocked", 0, 6, None, None, None, None),
-    "03": ("feasible", 2, 24, ("301", "302", "202"), 0, 3, []),
+    "03": ("feasible", 2, 24, ("301", "302", "202"), 0, 3, [("Aya", "bathtub")]),
     "04": ("feasible", 1, 6, ("302", "202", "102"), 3, 2, [("Chika", "bathtub")]),
     "05": ("feasible", 1, 6, ("302", "102", "202"), 2, 2, []),
     "06": ("review", None, None, None, None, None, None),
@@ -12,20 +12,22 @@ EXPECTED = {
     "08": ("feasible", 2, 6, ("102", "302", "202"), 1, 2, [("Aya", "floor_3")]),
 }
 
+AYA_FLOOR = ("floor_3", "guaranteed", ((1, "request"), (2, "guarantee")))
 THREADS = {
-    "aya": ("floor_3", "guaranteed", ((1, "request"), (2, "guarantee"))),
-    "aya_preference": ("floor_3", "requested", ((1, "request"), (2, "conditional"))),
-    "ben": ("bathtub", "guaranteed", ((2, "guarantee"),)),
-    "ben_release": ("bathtub", "released", ((2, "guarantee"), (3, "release"), (4, "ack_release"))),
-    "chika": ("bathtub", "requested", ((1, "request"), (2, "conditional"))),
-    "chika_guarantee": ("bathtub", "guaranteed", ((1, "request"), (2, "guarantee"))),
-    "chika_question": ("bathtub", "unclear", ((1, "request"), (2, "unclear"))),
+    "aya": (AYA_FLOOR,),
+    "aya_floor_and_bath": (AYA_FLOOR, ("bathtub", "requested", ((3, "request"), (4, "conditional")))),
+    "aya_preference": (("floor_3", "requested", ((1, "request"), (2, "conditional"))),),
+    "ben": (("bathtub", "guaranteed", ((2, "guarantee"),)),),
+    "ben_release": (("bathtub", "released", ((2, "guarantee"), (3, "release"), (4, "ack_release"))),),
+    "chika": (("bathtub", "requested", ((1, "request"), (2, "conditional"))),),
+    "chika_guarantee": (("bathtub", "guaranteed", ((1, "request"), (2, "guarantee"))),),
+    "chika_question": (("bathtub", "unclear", ((1, "request"), (2, "unclear"))),),
 }
 
 CASE_THREADS = {
-    "01": ("aya", "ben", "chika"),
-    "02": ("aya", "ben", "chika_guarantee"),
-    "03": ("aya", "ben", "chika_guarantee"),
+    "01": ("aya_floor_and_bath", "ben", "chika"),
+    "02": ("aya_floor_and_bath", "ben", "chika_guarantee"),
+    "03": ("aya_floor_and_bath", "ben", "chika_guarantee"),
     "04": ("aya", "ben", "chika"),
     "05": ("aya", "ben_release", "chika_guarantee"),
     "06": ("aya", "ben", "chika_question"),
@@ -77,5 +79,7 @@ def thread_signature(result: dict, guest: str) -> tuple:
 
 
 def expected_thread(label: str) -> tuple:
-    feature, state, events = THREADS[label]
-    return ((feature, state, tuple(index for index, _ in events)),), tuple((index, feature, kind) for index, kind in events)
+    features = THREADS[label]
+    states = tuple((feature, state, tuple(index for index, _ in events)) for feature, state, events in features)
+    events = tuple(sorted((index, feature, kind) for feature, _, entries in features for index, kind in entries))
+    return states, events

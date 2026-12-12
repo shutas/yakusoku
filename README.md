@@ -2,7 +2,7 @@
 
 **An empty room can still break a promise.** Yakusoku helps hotel staff check room assignments against the promises they made before check-in. It links each promise to the original Japanese or English booking message and recommends the fewest moves that keep every guarantee.
 
-[Three-minute demo](demo/DEMO.md) · [Verification report](demo/RESULTS.md) · [Backup screenshots](demo/DEMO.md#backup-screens)
+[One-minute demo](demo/DEMO.md) · [Verification report](demo/RESULTS.md) · [Backup screenshots](demo/DEMO.md#backup-screens)
 
 ## Run locally
 
@@ -13,7 +13,7 @@ make setup
 make dev
 ```
 
-Open the [front desk](http://127.0.0.1:8023). Start with scenario 01 and choose **Check assignments**. Inspect Chika’s message, select **Use guaranteed reply**, and check again. Turn room 301 back on to recheck against the same starting assignments.
+Open the [front desk](http://127.0.0.1:8023). The demo starts with room 301 out of service, a third-floor guarantee for Aya, and her bathtub preference. Choose **Check assignments**, open Chika’s message, select **Use guaranteed reply**, and check again. Turn room 301 back on to recheck against the same starting assignments. **Reset demo** restores the opening room board and conversations.
 
 On the room board, choose an arrival from the room’s dropdown to move that booking. Guest cards show when an arrival has no assigned room or their room is out of service. When a valid plan changes room assignments, use **Apply plan** to update the board. Board assignments are held in the active desk session.
 

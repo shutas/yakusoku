@@ -1,10 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Building2, ChevronDown, Languages, LoaderCircle, Network, RotateCcw } from 'lucide-react';
-import { caseTitle } from './copy';
 import { Decision } from './Decision';
 import { EvidenceDrawer, Guests } from './Evidence';
 import { GraphDialog } from './GraphDialog';
-import { LanguageContext, localized, useLanguage } from './language';
+import { LanguageContext, useLanguage } from './language';
 import type { Language } from './language';
 import { RoomBoard } from './RoomBoard';
 import { useDesk } from './useDesk';
@@ -64,16 +63,16 @@ export function App() {
 function Desk({ onLanguageChange }: { onLanguageChange: (language: Language) => void }) {
   const { language, t } = useLanguage();
   const desk = useDesk();
-  const { scenario, analysis, cases, stage, evidence } = desk;
+  const { scenario, analysis, stage, evidence } = desk;
   const [openGuest, setOpenGuest] = useState<string | null>(null);
   const [showGraph, setShowGraph] = useState(false);
   const [inspected, setInspected] = useState<string | null>(null);
 
-  function pick(id: string) {
+  function resetDemo() {
     setOpenGuest(null);
     setShowGraph(false);
     setInspected(null);
-    desk.loadCase(id);
+    desk.resetDemo();
   }
 
   function find() {
@@ -103,16 +102,7 @@ function Desk({ onLanguageChange }: { onLanguageChange: (language: Language) => 
           <div className="topbar-controls">
             {scenario && (
               <>
-                <label className="select-control case-control">
-                  <span className="sr-only">{t('Scenario', 'デモのケース')}</span>
-                  <select value={scenario.case_id} onChange={(event) => pick(event.target.value)}>
-                    {cases.map((item) => <option value={item.case_id} key={item.case_id}>
-                      {item.case_id}{t(' · ', '｜')}{caseTitle[item.case_id] ? localized(caseTitle[item.case_id], language) : item.case_id}
-                    </option>)}
-                  </select>
-                  <ChevronDown size={15} aria-hidden="true" />
-                </label>
-                <button type="button" className="button button-quiet reset-button" onClick={() => pick('01')}>
+                <button type="button" className="button button-quiet reset-button" onClick={resetDemo}>
                   <RotateCcw size={16} /> {t('Reset demo', 'デモをリセット')}
                 </button>
                 <button type="button" className="button button-quiet graph-button" onClick={() => setShowGraph(true)}>

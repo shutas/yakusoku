@@ -27,6 +27,7 @@ test('room outage, guarantee edit, and verified reopening use the same baseline'
   const verifyStart = Date.now();
   await expect(switch301).not.toBeChecked();
   await expect(page.getByRole('banner').getByRole('button')).toHaveText(['Reset demo', 'View graph']);
+  await expect(page.getByRole('banner').getByRole('combobox')).toHaveCount(1);
   await expect(page.getByRole('banner').getByLabel('Message extraction status')).toBeVisible();
   await expect(page.getByRole('banner').getByLabel('Room matching status')).toBeVisible();
   await expect(page.locator('link[rel="icon"]')).toHaveAttribute('href', '/assets/yakusoku-mark.svg');
@@ -62,6 +63,8 @@ test('room outage, guarantee edit, and verified reopening use the same baseline'
     await expect(decision.locator('[aria-label="' + route + '"]')).toBeVisible();
   }
   await expect(decision.getByRole('button', { name: 'Chika’s bathtub preference is unmet in this plan.' })).toBeVisible();
+  const ayaCard = page.getByRole('button', { name: 'View Aya’s messages' });
+  await expect(ayaCard.locator('.commitment-chip')).toHaveText(['Third floor · Guaranteed', 'Bathtub · Preference']);
   await expect(page.getByRole('button', { name: 'View Chika’s messages' }).locator('.commitment-chip.met'))
     .toHaveText('Bathtub · Preference met');
   if (process.env.YAKUSOKU_EXPECT_NEO4J === '1') {
@@ -76,8 +79,9 @@ test('room outage, guarantee edit, and verified reopening use the same baseline'
   }
   await screenshot(page, 'a-recovery');
 
-  await page.getByRole('button', { name: 'View Aya’s messages' }).click();
+  await ayaCard.click();
   await expect(drawer.locator('.promise-line blockquote')).toHaveText('We guarantee a room on the third floor.');
+  await expect(drawer.getByText('We’ve noted your bathtub preference. It depends on availability that day.')).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(drawer).toHaveCount(0);
   await expect(decision.getByRole('button', { name: 'Preview on board' })).toHaveCount(0);
@@ -142,21 +146,37 @@ test('room outage, guarantee edit, and verified reopening use the same baseline'
   await expect(decision.getByRole('button', { name: 'Apply plan' })).toHaveCount(0);
   await expect(decision.locator('.plan-actions')).toHaveCount(0);
   await expect(decision.getByText('Guarantees kept', { exact: true }).locator('..')).toHaveText('3Guarantees kept');
+  await expect(decision.getByRole('button', { name: 'Aya’s bathtub preference is unmet in this plan.' })).toBeVisible();
   await expect(decision.getByRole('list', { name: 'Proposed room assignments' })).toHaveCount(0);
   await expect(decision.getByText('Current assignments', { exact: true })).toBeVisible();
   if (process.env.YAKUSOKU_EXPECT_NEO4J === '1') {
     await expect(page.getByLabel('Room matching status').getByText('Neo4j matching')).toBeVisible();
   }
   await screenshot(page, 'c-reopened');
-  await expect(page.getByRole('combobox', { name: 'Scenario' })).toHaveValue('01');
+  const elapsed = Date.now() - verifyStart;
+  await page.getByRole('button', { name: 'Reset demo' }).click();
+  await expect(switch301).not.toBeChecked();
+  await expect(decision.locator('.decision-body')).toBeHidden();
+  await page.getByRole('button', { name: 'View Chika’s messages' }).click();
+  await expect(drawer.locator('blockquote').last()).toHaveText('We have noted your preference. It depends on availability that day.');
   expect(outside).toEqual([]);
   expect(errors).toEqual([]);
-  console.log('A → B → C browser sequence ' + (Date.now() - verifyStart) + ' ms · reopening check ' + reopenMs + ' ms');
+  console.log('A → B → C browser sequence ' + elapsed + ' ms · reopening check ' + reopenMs + ' ms');
 });
 
 test('clarification, keyboard evidence, and two resets', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('combobox', { name: 'Scenario' }).selectOption('06');
+  await page.getByRole('button', { name: 'View Chika’s messages' }).click();
+  const drawer = page.getByRole('dialog');
+  for (const [edit, text] of [
+    ['Edit Chika message 1', 'バスタブ付きと、朝食の追加をお願いできますか。'],
+    ['Edit Hotel message 2', 'どちらか一つだけ手配できました。'],
+  ]) {
+    await drawer.getByRole('button', { name: edit }).click();
+    await drawer.getByRole('textbox', { name: 'Message text' }).fill(text);
+    await drawer.getByRole('button', { name: 'Save message' }).click();
+  }
+  await drawer.getByRole('button', { name: 'Back to desk' }).click();
   const find = page.getByRole('button', { name: 'Check assignments' });
   await find.focus();
   await page.keyboard.press('Enter');
@@ -165,7 +185,6 @@ test('clarification, keyboard evidence, and two resets', async ({ page }) => {
   await expect(page.getByRole('list', { name: 'Proposed room assignments' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Review Chika’s messages' }).focus();
   await page.keyboard.press('Space');
-  const drawer = page.getByRole('dialog');
   await expect(drawer.locator('.question-line blockquote')).toHaveText('We could arrange only one of the two.');
   await expect(drawer.getByRole('button', { name: 'Use guaranteed reply' })).toHaveCount(0);
   await page.keyboard.press('Escape');
@@ -173,9 +192,9 @@ test('clarification, keyboard evidence, and two resets', async ({ page }) => {
   await reset.focus();
   await page.keyboard.press('Enter');
   await reset.click();
-  await expect(page.getByRole('combobox', { name: 'Scenario' })).toHaveValue('01');
   await expect(page.getByRole('button', { name: 'View Aya’s messages' })).toContainText('Room 301 out of service');
   await expect(page.getByText('Not analyzed', { exact: true })).toHaveCount(3);
+  await expect(page.getByRole('heading', { name: 'Did the hotel confirm the bathtub or breakfast?' })).toHaveCount(0);
 });
 
 test('the room board accepts manual changes and applies the current plan in one click', async ({ page }) => {
@@ -392,9 +411,12 @@ test('the graph stays visible before analysis and with an older room-check respo
   await expect(graph.getByRole('button', { name: 'Room 201 Occupied' })).toBeVisible();
   await graph.getByRole('button', { name: 'Check assignments' }).click();
   const guarantee = graph.getByRole('button', { name: 'Third floor Guaranteed' });
-  const preference = graph.getByRole('button', { name: 'Bathtub Preference', exact: true });
+  const preferences = graph.getByRole('button', { name: 'Bathtub Preference', exact: true });
   await expect(guarantee).toHaveCSS('background-color', 'rgb(229, 244, 235)');
-  await expect(preference).toHaveCSS('background-color', 'rgb(234, 243, 255)');
+  await expect(preferences).toHaveCount(2);
+  for (const preference of await preferences.all()) {
+    await expect(preference).toHaveCSS('background-color', 'rgb(234, 243, 255)');
+  }
   await guarantee.click();
   await expect(guarantee).toHaveAttribute('aria-pressed', 'true');
   await expect(guarantee).toHaveCSS('background-color', 'rgb(229, 244, 235)');
