@@ -442,7 +442,10 @@ body:has(.evidence-drawer[open], .graph-dialog[open]) { overflow: hidden; }
 .language-control select { padding-left: 30px; }
 .select-control > .language-icon { right: auto; left: 9px; }
 :lang(ja) .property, :lang(ja) .floor-label, :lang(ja) .verdict-label { letter-spacing: .01em; }
-:lang(ja) h1 { letter-spacing: -.02em; }
+:lang(ja) h1, :lang(ja) .verdict h3 { letter-spacing: normal; line-break: strict; }
+:lang(ja) h1 { line-height: 1.2; }
+:lang(ja) .verdict h3 { font-size: clamp(20px, 2.1vw, 27px); line-height: 1.3; text-wrap: balance; }
+:lang(ja) .exclusion-copy p { white-space: pre-line; }
 
 .message-list { gap: 13px; padding: 0 4px; }
 .message-row { display: flex; min-width: 0; }

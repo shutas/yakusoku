@@ -11,17 +11,17 @@ const lanes = [
   { kind: 'message', label: ['Messages', 'メッセージ'], Icon: MessageSquareText },
   { kind: 'guest', label: ['Guests', '宿泊者'], Icon: UserRound },
   { kind: 'commitment', label: ['Commitments', '確約・希望'], Icon: ShieldCheck },
-  { kind: 'feature', label: ['Room features', '客室の条件'], Icon: Link2 },
+  { kind: 'feature', label: ['Room features', '階数・設備'], Icon: Link2 },
   { kind: 'room', label: ['Rooms', '客室'], Icon: House },
 ] as const;
 
 const relations: Record<GraphEdge['kind'], Bilingual> = {
-  OFFERS: ['Room offers feature', '客室が備える条件'],
-  HAS: ['Guest commitment', '宿泊者への確約・希望'],
+  OFFERS: ['Room offers feature', '客室の条件'],
+  HAS: ['Guest commitment', '確約・希望の内容'],
   HAS_MESSAGE: ['Guest conversation', '予約時のやり取り'],
-  TENTATIVELY_IN: ['Tentative assignment', '仮配室'],
-  REQUIRES_FEATURE: ['Required feature', '必要な客室条件'],
-  SUPPORTED_BY: ['Supporting message', '根拠のメッセージ'],
+  TENTATIVELY_IN: ['Tentative assignment', '現在の割り当て先'],
+  REQUIRES_FEATURE: ['Required feature', '該当する客室条件'],
+  SUPPORTED_BY: ['Supporting message', '該当メッセージ'],
 };
 
 interface Props {
@@ -58,12 +58,12 @@ export function GraphDialog({ scenario, analysis, busy, problem, close, analyze,
         <div className="panel-heading">
           <span className="panel-icon"><Network size={21} /></span>
           <div>
-            <h2 id="graph-heading">{t('Room graph', '配室グラフ')}</h2>
-            <p>{fromNeo4j ? t('Neo4j · Latest room check', 'Neo4j · 最新の配室照合')
-              : t('Current room board and booking evidence', '現在の客室と予約の根拠')}</p>
+            <h2 id="graph-heading">{t('Room graph', '宿泊者と客室の関係図')}</h2>
+            <p>{fromNeo4j ? t('Neo4j · Latest room check', '直近の部屋割り確認結果')
+              : t('Current room board and booking evidence', '現在の部屋割りと予約時のメッセージ')}</p>
           </div>
         </div>
-        <button type="button" className="icon-button" aria-label={t('Close graph', 'グラフを閉じる')} onClick={dismiss}><X size={21} /></button>
+        <button type="button" className="icon-button" aria-label={t('Close graph', '関係図を閉じる')} onClick={dismiss}><X size={21} /></button>
       </header>
       <GraphContent key={analysis?.revision ?? 'board'} snapshot={snapshot} fromNeo4j={fromNeo4j}
         eligible={analysis?.eligible ?? null} openEvidence={openEvidence} />
@@ -72,11 +72,11 @@ export function GraphDialog({ scenario, analysis, busy, problem, close, analyze,
           {problem ? (
             <>
               <p role="alert">{problemText(problem, language)}</p>
-              <button type="button" className="button button-quiet" onClick={dismiss}>{t('Back to desk', 'フロントに戻る')}</button>
+              <button type="button" className="button button-quiet" onClick={dismiss}>{t('Back to desk', 'フロント画面に戻る')}</button>
             </>
           ) : (
             <button type="button" className="button button-primary" onClick={analyze} disabled={busy}>
-              {busy ? t('Checking room assignments…', '配室を照合中…') : t('Check assignments', '配室を確認')} <ArrowRight size={16} />
+              {busy ? t('Checking room assignments…', '部屋割りを確認中…') : t('Check assignments', '部屋割りを確認')} <ArrowRight size={16} />
             </button>
           )}
         </footer>
@@ -138,15 +138,15 @@ function GraphContent({ snapshot, fromNeo4j, eligible, openEvidence }: GraphCont
     switch (node.kind) {
       case 'guest': return name(node.guest);
       case 'room': return t('Room ' + node.room, node.room + '号室');
-      case 'message': return t(name(node.guest) + ' · Message ' + node.index, name(node.guest) + ' · ' + node.index + '通目');
+      case 'message': return t(name(node.guest) + ' · Message ' + node.index, name(node.guest) + '様・' + node.index + '通目');
       default: return localized(featureLabel[node.feature], language);
     }
   }
   function note(node: GraphNode): string {
     if (node.kind === 'commitment') return localized(stateLabel[node.state], language);
     if (node.kind === 'room') {
-      if (node.occupied) return t('Occupied', '利用中');
-      return node.available ? bathroomLabel(node.bathroom, language) : t('Out of service', '使用停止');
+      if (node.occupied) return t('Occupied', '滞在中');
+      return node.available ? bathroomLabel(node.bathroom, language) : t('Out of service', '利用停止中');
     }
     return '';
   }
@@ -155,12 +155,12 @@ function GraphContent({ snapshot, fromNeo4j, eligible, openEvidence }: GraphCont
     <div className="graph-content">
       <div className="graph-summary">
         <span><i className={'dot ' + (fromNeo4j ? 'green' : 'occupied-dot')} />
-          {fromNeo4j ? t('Recorded from Neo4j', 'Neo4jから取得') : t('Local room graph', 'ローカルの配室グラフ')}
+          {fromNeo4j ? t('Recorded from Neo4j', 'Neo4jから取得') : t('Local room graph', '画面の情報から作成')}
         </span>
         <span>{t(snapshot.nodes.length + ' nodes · ' + snapshot.edges.length + ' connections',
-          'ノード ' + snapshot.nodes.length + '件 · 関係 ' + snapshot.edges.length + '件')}</span>
+          '項目 ' + snapshot.nodes.length + '件・つながり ' + snapshot.edges.length + '件')}</span>
       </div>
-      <div className="graph-scroll" tabIndex={0} aria-label={t('Scrollable room graph', '配室グラフの表示領域')}>
+      <div className="graph-scroll" tabIndex={0} aria-label={t('Scrollable room graph', '関係図の表示領域')}>
         <div ref={board} className="graph-board">
           <svg className="graph-lines" viewBox={`0 0 ${drawing.width} ${drawing.height}`} aria-hidden="true">
             <defs><marker id={marker} viewBox="0 0 8 8" refX="6" refY="4" markerWidth="5" markerHeight="5" orient="auto">
@@ -194,14 +194,17 @@ function GraphContent({ snapshot, fromNeo4j, eligible, openEvidence }: GraphCont
             <div className="graph-details-heading">
               <div>
                 <h3>{label(picked)}</h3>
-                {picked.kind === 'room' && <p>{t('Floor ' + picked.floor, picked.floor + '階')} · {bathroomLabel(picked.bathroom, language)}
-                  {picked.occupied && ' · ' + t('Guest checked in', 'チェックイン済み')}</p>}
+                {picked.kind === 'room' && <p>{t('Floor ' + picked.floor, picked.floor + '階')}{t(' · ', '・')}{bathroomLabel(picked.bathroom, language)}
+                  {picked.occupied && t(' · Guest checked in', '・チェックイン済み')}</p>}
               </div>
               {'guest' in picked && <button type="button" className="text-button" onClick={() => openEvidence(picked.guest)}>
-                <MessageSquareText size={15} />{t('Open booking chat', '予約の会話を表示')}
+                <MessageSquareText size={15} />{t('Open booking chat', 'やり取りを見る')}
               </button>}
             </div>
-            {eligibleRooms && <p className="graph-eligible">{t('Eligible rooms', '条件を満たす客室')} · {eligibleRooms.length ? eligibleRooms.join(' / ') : t('None', 'なし')}</p>}
+            {eligibleRooms && <p className="graph-eligible">
+              {t('Eligible rooms · ' + (eligibleRooms.join(' / ') || 'None'),
+                '条件に合う客室 ' + (eligibleRooms.map((room) => room + '号室').join('、') || 'なし'))}
+            </p>}
             <ul className="graph-links">
               {connected.map((edge) => {
                 const direction = edge.from === selected ? '→' : '←';
@@ -215,7 +218,7 @@ function GraphContent({ snapshot, fromNeo4j, eligible, openEvidence }: GraphCont
             </ul>
           </>
         ) : (
-          <p>{t('Select a guest or room to follow its connections.', '宿泊者や客室を選ぶと、つながりを確認できます。')}</p>
+          <p>{t('Select a guest or room to follow its connections.', '宿泊者や客室を選ぶと、関連する項目を確認できます。')}</p>
         )}
       </div>
     </div>

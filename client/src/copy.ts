@@ -7,36 +7,42 @@ export const featureLabel: Record<Feature, Bilingual> = {
   bathtub: ['Bathtub', 'バスタブ付き'],
 };
 
+export const japaneseRoomFeature: Record<Feature, string> = {
+  floor_3: '3階の客室',
+  floor_9: '9階の客室',
+  bathtub: 'バスタブ付きの客室',
+};
+
 export const stateLabel: Record<State, Bilingual> = {
   guaranteed: ['Guaranteed', '確約'],
   requested: ['Preference', '希望'],
-  released: ['Released', '確約取り消し'],
+  released: ['Released', '取り消し済み'],
   unclear: ['Needs review', '要確認'],
 };
 
 export const eventLabel: Record<Event['kind'], Bilingual> = {
   request: ['Request', '希望'],
-  conditional: ['Conditional', '空室次第'],
+  conditional: ['Conditional', '空室状況による'],
   guarantee: ['Guarantee', '確約'],
-  release: ['Release', '希望取り下げ'],
-  ack_release: ['Release acknowledged', '取り消し確認'],
+  release: ['Release', '取り下げの申し出'],
+  ack_release: ['Release acknowledged', '取り下げを了承'],
   unclear: ['Unclear', '要確認'],
 };
 
 export const sourceLabel: Record<Source, Bilingual> = {
-  live: ['Nebius · live', 'Nebiusで分析'],
+  live: ['Nebius · live', 'Nebiusで分析済み'],
   sample: ['Test data', 'テストデータ'],
 };
 
 export const caseTitle: Record<string, Bilingual> = {
-  '01': ['Room outage', '客室の使用停止'],
-  '02': ['Competing promises', '確約条件の競合'],
+  '01': ['Room outage', '客室の利用停止'],
+  '02': ['Competing promises', '確約に合う客室が不足'],
   '03': ['Room reopened', '客室の利用再開'],
-  '04': ['Cannot guarantee', '確約できない場合'],
+  '04': ['Cannot guarantee', '希望として受け付け'],
   '05': ['Guest releases promise', '確約の取り消し'],
-  '06': ['Ambiguous reply', '曖昧な返信'],
-  '07': ['Extra bathtub', 'バスタブ付き客室の追加'],
-  '08': ['Floor preference', '希望階の指定'],
+  '06': ['Ambiguous reply', '返信内容が不明'],
+  '07': ['Extra bathtub', 'バスタブ付き客室を追加'],
+  '08': ['Floor preference', '希望の階がある場合'],
 };
 
 export const chikaRequest = 'できればバスタブ付きのお部屋をお願いします。';
@@ -65,7 +71,7 @@ const japaneseTranslations = new Map([
   ['Does the room have a bathtub?', 'お部屋にはバスタブがありますか？'],
   ['Yes. We guarantee a room with a bathtub for your stay.', 'はい。バスタブ付きのお部屋を確約いたします。'],
   ['I no longer need the tub. A shower-only room is fine.', 'バスタブは不要になりました。シャワーのみのお部屋で大丈夫です。'],
-  ['Thank you. We have removed the bathtub requirement as agreed.', 'ありがとうございます。ご確認いただいたとおり、バスタブの条件を取り消しました。'],
+  ['Thank you. We have removed the bathtub requirement as agreed.', 'ご連絡ありがとうございます。バスタブ付きのお部屋の確約は、ご希望どおり取り消しました。'],
 ]);
 
 export function messageLanguage(text: string): Language {
