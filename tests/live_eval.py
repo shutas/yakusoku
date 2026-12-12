@@ -8,7 +8,7 @@ from server.extraction import PROMPT_VERSION, AnalysisError
 from server.fixtures import SCENARIOS
 from server.models import AnalyzeRequest
 from server.settings import Settings
-from tests.expectations import CASE_THREADS, EXPECTED, GUESTS, decision_signature, expected_thread, thread_signature
+from tests.expectations import CASE_THREADS, EXPECTED, GUESTS, expected_thread, outcome_matches, thread_signature
 
 
 async def evaluate() -> int:
@@ -30,7 +30,7 @@ async def evaluate() -> int:
                 print(f"Case {case_id} FAIL · {exc.body['code']} · {latency} ms · thread evidence unverified")
                 continue
 
-            decisions_match = decision_signature(result) == EXPECTED[case_id]
+            decisions_match = outcome_matches(case_id, result)
             proved = 0
             for guest, expected in zip(GUESTS, CASE_THREADS[case_id], strict=True):
                 thread = next(thread for thread in scenario.reservations if thread.guest == guest)
@@ -47,6 +47,8 @@ async def evaluate() -> int:
                 states = ", ".join(f"{feature}={state} [{','.join(map(str, ids))}]" for feature, state, ids in actual_states)
                 print(f"  {guest} · {states or 'none'} · classification {'OK' if classification else 'FAIL'} · "
                       f"evidence {'OK' if evidence else 'FAIL'} · {'uncached' if uncached else 'unexpected cache'}")
+                if actual_events != expected_events:
+                    print(f"    Expected events {expected_events} · received {actual_events}")
             thread_passes += proved
             passed = decisions_match and proved == len(GUESTS)
             case_passes += passed
@@ -54,6 +56,10 @@ async def evaluate() -> int:
             print(f"Case {case_id} {'PASS' if passed else 'FAIL'} · {result['status']} · "
                   f"rooms {result['plan']} · matching {result['sources']['matching']} · "
                   f"extraction {result['timings']['extraction_ms']} ms · total {latency} ms")
+            for question in result["questions"]:
+                print(f"  {question['guest']} · {question['text']}")
+            if not decisions_match:
+                print("  Decision or explanation differed from the acceptance fixture.")
     print(f"Nebius uncached results · {case_passes}/8 cases · {thread_passes}/24 thread evaluations")
     return 0 if case_passes == len(EXPECTED) else 1
 

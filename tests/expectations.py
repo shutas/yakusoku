@@ -35,6 +35,14 @@ CASE_THREADS = {
 
 GUESTS = ("Aya", "Ben", "Chika")
 
+CONFLICTS = {"02": {"guests": list(GUESTS), "rooms": ["301", "902"], "shortfall": 1}}
+QUESTIONS = {
+    "06": [{
+        "guest": "Chika", "feature": "bathtub", "messages": [1, 2],
+        "text": "Did the hotel confirm the bathtub or breakfast?",
+    }],
+}
+
 
 def decision_signature(result: dict) -> tuple:
     plan, unmet = result["plan"], result["unmet"]
@@ -43,6 +51,16 @@ def decision_signature(result: dict) -> tuple:
         tuple(plan[guest] for guest in GUESTS) if plan is not None else None,
         result["changes"], result["guarantees_kept"],
         sorted((item["guest"], item["feature"]) for item in unmet) if unmet is not None else None,
+    )
+
+
+def outcome_matches(case_id: str, result: dict) -> bool:
+    expected_questions = QUESTIONS.get(case_id, [])
+    return (
+        decision_signature(result) == EXPECTED[case_id]
+        and result["conflict"] == CONFLICTS.get(case_id)
+        and result["questions"] == expected_questions
+        and (result["sources"]["matching"] == "skipped") == bool(expected_questions)
     )
 
 
