@@ -1,0 +1,58 @@
+"""The acceptance oracle. Only the test and opt-in evaluation code imports it."""
+
+# status, valid, checked, room tuple, change count, guarantees kept, (unmet guest, feature)
+EXPECTED = {
+    "01": ("feasible", 1, 6, ("902", "301", "302"), 3, 2, [("Chika", "bathtub")]),
+    "02": ("blocked", 0, 6, None, None, None, None),
+    "03": ("feasible", 2, 24, ("901", "902", "301"), 0, 3, []),
+    "04": ("feasible", 1, 6, ("902", "301", "302"), 3, 2, [("Chika", "bathtub")]),
+    "05": ("feasible", 1, 6, ("902", "302", "301"), 2, 2, []),
+    "06": ("review", None, None, None, None, None, None),
+    "07": ("feasible", 2, 6, ("902", "302", "301"), 2, 3, []),
+    "08": ("feasible", 2, 6, ("302", "902", "301"), 1, 2, [("Aya", "floor_9")]),
+}
+
+THREADS = {
+    "aya": ("floor_9", "guaranteed", ((1, "request"), (2, "guarantee"))),
+    "aya_preference": ("floor_9", "requested", ((1, "request"), (2, "conditional"))),
+    "ben": ("bathtub", "guaranteed", ((2, "guarantee"),)),
+    "ben_release": ("bathtub", "released", ((2, "guarantee"), (3, "release"), (4, "ack_release"))),
+    "chika": ("bathtub", "requested", ((1, "request"), (2, "conditional"))),
+    "chika_guarantee": ("bathtub", "guaranteed", ((1, "request"), (2, "guarantee"))),
+    "chika_question": ("bathtub", "unclear", ((1, "request"), (2, "unclear"))),
+}
+
+CASE_THREADS = {
+    "01": ("aya", "ben", "chika"),
+    "02": ("aya", "ben", "chika_guarantee"),
+    "03": ("aya", "ben", "chika_guarantee"),
+    "04": ("aya", "ben", "chika"),
+    "05": ("aya", "ben_release", "chika_guarantee"),
+    "06": ("aya", "ben", "chika_question"),
+    "07": ("aya", "ben", "chika_guarantee"),
+    "08": ("aya_preference", "ben", "chika_guarantee"),
+}
+
+GUESTS = ("Aya", "Ben", "Chika")
+
+
+def decision_signature(result: dict) -> tuple:
+    plan, unmet = result["plan"], result["unmet"]
+    return (
+        result["status"], result["valid"], result["checked"],
+        tuple(plan[guest] for guest in GUESTS) if plan is not None else None,
+        result["changes"], result["guarantees_kept"],
+        sorted((item["guest"], item["feature"]) for item in unmet) if unmet is not None else None,
+    )
+
+
+def thread_signature(result: dict, guest: str) -> tuple:
+    states = tuple((item["feature"], item["state"], tuple(item["messages"]))
+                   for item in result["commitments"] if item["guest"] == guest)
+    events = tuple((item["message"], item["feature"], item["kind"]) for item in result["events"][guest])
+    return states, events
+
+
+def expected_thread(label: str) -> tuple:
+    feature, state, events = THREADS[label]
+    return ((feature, state, tuple(index for index, _ in events)),), tuple((index, feature, kind) for index, kind in events)

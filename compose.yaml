@@ -1,0 +1,20 @@
+services:
+  graph:
+    image: docker.io/library/neo4j:5.26-community
+    environment:
+      NEO4J_AUTH: "neo4j/${NEO4J_PASSWORD:?Run make graph to set up local credentials}"
+    ports:
+      - "127.0.0.1:7687:7687"
+    volumes:
+      - graph-data:/data
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          cypher-shell -a bolt://localhost:7687 -u neo4j -p "$${NEO4J_AUTH#*/}" "RETURN 1" >/dev/null
+      interval: 3s
+      timeout: 4s
+      retries: 22
+      start_period: 8s
+volumes:
+  graph-data:

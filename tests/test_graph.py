@@ -1,0 +1,66 @@
+import asyncio
+from time import perf_counter
+from uuid import uuid4
+
+import pytest
+
+from server import graph
+from server.api import _analyze, create_app
+from server.fixtures import SCENARIOS
+from server.models import AnalyzeRequest
+from server.settings import Settings
+from tests.expectations import EXPECTED, decision_signature
+
+
+@pytest.mark.graph
+def test_live_neo4j_parity_evidence_reopen_and_rollback(monkeypatch):
+    settings = Settings.load()
+    if not settings.graph_uri or not settings.graph_password:
+        pytest.fail("Configure a development Neo4j database in .env before running test-graph.")
+
+    async def check():
+        run_ids = []
+
+        def track_run():
+            run = uuid4()
+            run_ids.append(run.hex)
+            return run
+
+        monkeypatch.setattr(graph, "uuid4", track_run)
+        app = create_app(settings)
+        async with app.router.lifespan_context(app):
+            status = await app.state.graph.check()
+            assert status["status"] == "connected", "Could not connect to the configured Neo4j database."
+            for revision, case_id in enumerate([*EXPECTED, "01"], start=1):
+                scenario = SCENARIOS[case_id]
+                started = perf_counter()
+                result = await _analyze(app, AnalyzeRequest(revision=revision, scenario=scenario, mode="rehearsal"), None)
+                print(
+                    f"Case {case_id} · {result['sources']['matching']} · {result['status']} · "
+                    f"{(perf_counter() - started) * 1000:.0f} ms"
+                )
+                assert decision_signature(result) == EXPECTED[case_id]
+                if case_id == "06":
+                    assert result["sources"]["matching"] == "skipped"
+                    continue
+                assert result["sources"]["matching"] == "neo4j", "The real provider must handle each resolved case."
+                if result["plan"]:
+                    features = {room.number: (room.floor, room.bathroom, room.available) for room in scenario.rooms}
+                    assert len(set(result["plan"].values())) == 3
+                    assert all(features[room][2] for room in result["plan"].values())
+                    for fact in result["commitments"]:
+                        if fact["state"] == "guaranteed":
+                            floor, bathroom, _ = features[result["plan"][fact["guest"]]]
+                            assert floor == 9 if fact["feature"] == "floor_9" else bathroom == "bathtub"
+
+            assert len(set(run_ids)) == len(run_ids) == 8
+            connector = app.state.graph
+            async with connector.driver.session(database=connector.database) as session:
+                result = await session.run("""
+                    MATCH (n)
+                    WHERE any(label IN labels(n) WHERE label STARTS WITH 'Yakusoku') AND n.run_id IN $runs
+                    RETURN count(n) AS surviving_nodes
+                """, runs=run_ids)
+                assert (await result.single(strict=True))["surviving_nodes"] == 0
+            print("Rollback verified for all eight run IDs.")
+    asyncio.run(check())

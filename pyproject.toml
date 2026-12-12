@@ -1,0 +1,25 @@
+[project]
+name = "yakusoku"
+version = "1.0.0"
+description = "A preview desk for protecting hotel promises during room outages"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi==0.168.0",
+    "httpx==0.28.1",
+    "neo4j==6.4.1",
+    "openai==2.29.0",
+    "pydantic==2.14.4",
+    "python-dotenv==1.2.4",
+    "uvicorn==0.56.0",
+]
+
+[dependency-groups]
+dev = ["pytest==9.2.0"]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+markers = ["graph: uses a configured Neo4j development instance"]

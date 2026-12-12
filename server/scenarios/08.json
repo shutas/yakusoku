@@ -1,0 +1,74 @@
+{
+  "case_id": "08",
+  "stay": "One night, same date and room category for all guests. All are awaiting check-in. Room numbers are tentative.",
+  "rooms": [
+    {
+      "number": "901",
+      "floor": 9,
+      "bathroom": "shower_only",
+      "available": false
+    },
+    {
+      "number": "902",
+      "floor": 9,
+      "bathroom": "bathtub",
+      "available": true
+    },
+    {
+      "number": "301",
+      "floor": 3,
+      "bathroom": "bathtub",
+      "available": true
+    },
+    {
+      "number": "302",
+      "floor": 3,
+      "bathroom": "shower_only",
+      "available": true
+    }
+  ],
+  "reservations": [
+    {
+      "guest": "Aya",
+      "assigned_room": "901",
+      "messages": [
+        {
+          "from": "Aya",
+          "text": "できれば9階のお部屋をお願いできますか。"
+        },
+        {
+          "from": "hotel",
+          "text": "9階をご希望とのこと、承りました。空室状況によっては別の階になる場合がございます。"
+        }
+      ]
+    },
+    {
+      "guest": "Ben",
+      "assigned_room": "902",
+      "messages": [
+        {
+          "from": "Ben",
+          "text": "Does the room have a bathtub?"
+        },
+        {
+          "from": "hotel",
+          "text": "Yes. We guarantee a room with a bathtub for your stay."
+        }
+      ]
+    },
+    {
+      "guest": "Chika",
+      "assigned_room": "301",
+      "messages": [
+        {
+          "from": "Chika",
+          "text": "できればバスタブ付きのお部屋をお願いします。"
+        },
+        {
+          "from": "hotel",
+          "text": "バスタブ付きのお部屋を確約いたします。"
+        }
+      ]
+    }
+  ]
+}

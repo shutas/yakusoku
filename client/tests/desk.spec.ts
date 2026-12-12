@@ -1,0 +1,212 @@
+import { mkdir } from 'node:fs/promises';
+import { join } from 'node:path';
+import { expect, test } from '@playwright/test';
+import type { Page } from '@playwright/test';
+
+const capture = process.env.YAKUSOKU_CAPTURE_DEMO;
+
+async function screenshot(page: Page, name: string) {
+  if (!capture) return;
+  await mkdir(capture, { recursive: true });
+  await page.screenshot({ path: join(capture, name + '.png'), animations: 'disabled' });
+}
+
+test('room outage, guarantee edit, and verified reopening use the same baseline', async ({ page }) => {
+  const errors: string[] = [];
+  const outside: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.route('**/*', (route) => {
+    if (['127.0.0.1', 'localhost'].includes(new URL(route.request().url()).hostname)) return route.continue();
+    outside.push(route.request().url());
+    return route.abort();
+  });
+  await page.goto('/');
+  const switch901 = page.getByRole('switch', { name: 'Room 901 in service' });
+  const decision = page.getByRole('region', { name: 'Tonight’s decision' });
+  const drawer = page.getByRole('dialog');
+  const verifyStart = Date.now();
+  await expect(switch901).not.toBeChecked();
+  await expect(decision.getByRole('heading', { name: 'Can Aya take room 302?' })).toBeVisible();
+  await expect(page.getByRole('article', { name: 'Room 302' }).getByText('Empty')).toBeVisible();
+  const opening = await decision.boundingBox();
+  const rooms = await page.getByRole('region', { name: 'Room board' }).boundingBox();
+  expect(opening && opening.y + opening.height).toBeLessThan(768);
+  expect(rooms && rooms.y + rooms.height).toBeLessThan(768);
+
+  await decision.getByRole('button', { name: 'Find a plan' }).click();
+  await expect(decision.getByRole('heading', { name: 'Valid room plan' })).toBeVisible();
+  await expect(decision.getByText('1 of 6 assignments keeps every guarantee.')).toBeVisible();
+  await expect(decision.getByRole('list', { name: 'Proposed room assignments' }).locator('li')).toHaveCount(3);
+  for (const route of ['Room 901 to 902', 'Room 902 to 301', 'Room 301 to 302']) {
+    await expect(decision.locator('[aria-label="' + route + '"]')).toBeVisible();
+  }
+  await expect(decision.getByRole('button', { name: /Chika’s bathtub preference is unmet/ })).toBeVisible();
+  if (process.env.YAKUSOKU_EXPECT_NEO4J === '1') {
+    await expect(page.getByLabel('Room matching status').getByText('Neo4j matching')).toBeVisible();
+  }
+  await screenshot(page, 'a-recovery');
+
+  await page.getByRole('button', { name: 'View Aya’s messages' }).click();
+  await expect(drawer.locator('.promise-line blockquote')).toHaveText('9階のお部屋を確約いたします。');
+  await expect(drawer.getByText('We guarantee a room on the ninth floor.')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(drawer).toHaveCount(0);
+  await decision.getByRole('button', { name: 'Compare with original' }).click();
+  await expect(page.getByRole('article', { name: 'Room 902' }).getByText('Proposed Aya')).toBeVisible();
+
+  await decision.getByRole('button', { name: /Chika’s bathtub preference is unmet/ }).click();
+  await expect(drawer.getByText('ご希望として承りました。当日の空室状況によります。')).toBeVisible();
+  await drawer.getByRole('button', { name: 'Use guaranteed reply' }).click();
+  await expect(drawer.locator('blockquote').last()).toHaveText('バスタブ付きのお部屋を確約いたします。');
+  await expect(drawer.getByText('Not analyzed')).toBeVisible();
+  await drawer.getByRole('button', { name: 'Find a plan' }).click();
+  await expect(decision.getByRole('heading', { name: 'No valid plan' })).toBeVisible();
+  await expect(decision.getByText('Only 2 rooms qualify for these 3 guests.')).toBeVisible();
+  await expect(decision.getByText('Shortfall of 1', { exact: true })).toBeVisible();
+  await expect(decision.getByRole('list', { name: 'Proposed room assignments' })).toHaveCount(0);
+  await expect(decision.getByText('Aya needs the ninth floor. Ben and Chika need a bathtub.')).toBeVisible();
+  await expect(switch901).not.toBeChecked();
+  if (process.env.YAKUSOKU_EXPECT_NEO4J === '1') {
+    await expect(page.getByLabel('Room matching status').getByText('Neo4j matching')).toBeVisible();
+  }
+  await screenshot(page, 'b-conflict');
+
+  await decision.getByRole('button', { name: 'Inspect promises' }).click();
+  await expect(drawer.locator('.promise-line blockquote')).toHaveText('9階のお部屋を確約いたします。');
+  await drawer.getByRole('button', { name: 'Chika', exact: true }).click();
+  await expect(drawer.locator('.promise-line blockquote')).toHaveText('バスタブ付きのお部屋を確約いたします。');
+  await drawer.getByRole('button', { name: 'Back to desk' }).click();
+  await decision.getByRole('button', { name: 'Check whether 901 can reopen' }).click();
+  await expect(switch901).not.toBeChecked();
+  const start = Date.now();
+  const request = page.waitForRequest((request) => request.url().endsWith('/api/analyze') && request.method() === 'POST');
+  await decision.getByRole('button', { name: 'Reopen 901', exact: true }).click();
+  expect((await request).postDataJSON().cache_only).toBe(true);
+  await expect(decision.getByRole('heading', { name: 'Valid room plan' })).toBeVisible();
+  const reopenMs = Date.now() - start;
+  await expect(decision.getByText('2 of 24 assignments keep every guarantee.')).toBeVisible();
+  await expect(decision.getByText('Room changes', { exact: true }).locator('..')).toHaveText('0Room changes');
+  await expect(decision.getByText('Guarantees kept', { exact: true }).locator('..')).toHaveText('3Guarantees kept');
+  for (const route of ['Room 901 to 901', 'Room 902 to 902', 'Room 301 to 301']) {
+    await expect(decision.locator('[aria-label="' + route + '"]')).toBeVisible();
+  }
+  if (process.env.YAKUSOKU_EXPECT_NEO4J === '1') {
+    await expect(page.getByLabel('Room matching status').getByText('Neo4j matching')).toBeVisible();
+  }
+  await screenshot(page, 'c-reopened');
+  await expect(page.getByRole('combobox', { name: 'Scenario' })).toHaveValue('01');
+  expect(outside).toEqual([]);
+  expect(errors).toEqual([]);
+  console.log('A → B → C browser sequence ' + (Date.now() - verifyStart) + ' ms · room-only update ' + reopenMs + ' ms');
+});
+
+test('clarification, keyboard evidence, and two resets', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('combobox', { name: 'Scenario' }).selectOption('06');
+  const find = page.getByRole('button', { name: 'Find a plan' });
+  await find.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('heading', { name: 'Did the hotel confirm the bathtub or breakfast?' })).toBeVisible();
+  await expect(page.getByText('Awaiting clarification')).toBeVisible();
+  await expect(page.getByRole('list', { name: 'Proposed room assignments' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Review Chika’s messages' }).focus();
+  await page.keyboard.press('Space');
+  const drawer = page.getByRole('dialog');
+  await expect(drawer.locator('.question-line blockquote')).toHaveText('どちらか一つだけ手配できました。');
+  await expect(drawer.getByRole('button', { name: 'Use guaranteed reply' })).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  const reset = page.getByRole('button', { name: 'Reset demo' });
+  await reset.focus();
+  await page.keyboard.press('Enter');
+  await reset.click();
+  await expect(page.getByRole('combobox', { name: 'Scenario' })).toHaveValue('01');
+  await expect(page.getByRole('heading', { name: 'Can Aya take room 302?' })).toBeVisible();
+  await expect(page.getByText('Not analyzed', { exact: true })).toHaveCount(3);
+});
+
+test('reset and availability controls supersede a delayed response', async ({ page }) => {
+  let release = () => {};
+  let signalArrived = () => {};
+  let signalFinished = () => {};
+  let requests = 0;
+  const gate = new Promise<void>((resolve) => { release = resolve; });
+  const arrived = new Promise<void>((resolve) => { signalArrived = resolve; });
+  const finished = new Promise<void>((resolve) => { signalFinished = resolve; });
+  await page.route('**/api/analyze', async (route) => {
+    requests += 1;
+    const response = await route.fetch();
+    signalArrived();
+    await gate;
+    await route.fulfill({ response }).catch(() => {});
+    signalFinished();
+  });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Find a plan' }).click();
+  await arrived;
+  await expect(page.getByRole('button', { name: 'Analyzing…' })).toBeDisabled();
+  const room = page.getByRole('switch', { name: 'Room 901 in service' });
+  await room.click();
+  await expect(room).toBeChecked();
+  await page.getByRole('button', { name: 'Reset demo' }).click();
+  release();
+  await finished;
+  await expect(room).not.toBeChecked();
+  await expect(page.getByRole('heading', { name: 'Can Aya take room 302?' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Valid room plan' })).toHaveCount(0);
+  expect(requests).toBe(1);
+});
+
+test('narrow layout and editable Japanese, with explicit recovery for unsampled text', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 760 });
+  await page.goto('/');
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+  await page.getByRole('button', { name: 'View Chika’s messages' }).click();
+  const drawer = page.getByRole('dialog');
+  await expect(drawer.locator('blockquote[lang="ja"]')).toHaveCount(2);
+  expect(await drawer.evaluate((element) => element.scrollWidth)).toBe(360);
+  const edited = 'バスタブ付きのお部屋をお手配します。\nご到着をお待ちしております。';
+  await drawer.getByRole('button', { name: 'Edit Hotel message 2' }).click();
+  await drawer.getByRole('textbox', { name: 'Message text' }).fill(edited);
+  await drawer.getByRole('button', { name: 'Save message' }).click();
+  await expect(drawer.locator('blockquote').last()).toHaveJSProperty('textContent', edited);
+  await expect(drawer.getByText('It depends on availability that day.', { exact: false })).toHaveCount(0);
+  await drawer.getByRole('button', { name: 'Find a plan' }).click();
+  await expect(page.getByRole('heading', { name: 'This thread needs live analysis' })).toBeVisible();
+  await expect(page.getByRole('list', { name: 'Proposed room assignments' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Restore sample' }).click();
+  await expect(page.getByRole('heading', { name: 'Can Aya take room 302?' })).toBeVisible();
+  await page.getByRole('button', { name: 'Find a plan' }).click();
+  await expect(page.getByRole('heading', { name: 'Valid room plan' })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+});
+
+test('live failure clears the plan and only resumes rehearsal on request', async ({ page }) => {
+  const modes: string[] = [];
+  await page.route('**/api/analyze', async (route) => {
+    const payload = route.request().postDataJSON();
+    modes.push(payload.mode);
+    if (payload.mode === 'live') {
+      return route.fulfill({ status: 504, json: {
+        code: 'inference_timeout', description: 'Nebius timed out reading these messages.',
+        retry: true, rehearsal: true,
+      } });
+    }
+    return route.continue();
+  });
+  await page.goto('/');
+  const decision = page.getByRole('region', { name: 'Tonight’s decision' });
+  await decision.getByRole('button', { name: 'Find a plan' }).click();
+  await expect(decision.getByRole('heading', { name: 'Valid room plan' })).toBeVisible();
+  const mode = page.getByRole('combobox', { name: 'Extraction mode' });
+  await mode.selectOption('live');
+  await expect(decision.getByRole('list', { name: 'Proposed room assignments' })).toHaveCount(0);
+  await decision.getByRole('button', { name: 'Find a plan' }).click();
+  await expect(decision.getByRole('heading', { name: 'Couldn’t complete the analysis' })).toBeVisible();
+  await expect(decision.getByRole('button', { name: 'Retry' })).toBeVisible();
+  expect(modes).toEqual(['rehearsal', 'live']);
+  await decision.getByRole('button', { name: 'Use rehearsal data' }).click();
+  await expect(mode).toHaveValue('rehearsal');
+  await expect(decision.getByRole('heading', { name: 'Valid room plan' })).toBeVisible();
+  expect(modes).toEqual(['rehearsal', 'live', 'rehearsal']);
+});

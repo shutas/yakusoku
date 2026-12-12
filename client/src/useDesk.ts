@@ -1,0 +1,175 @@
+import { useEffect, useRef, useState } from 'react';
+import type { Analysis, Evidence, Health, Mode, Problem, Scenario, Stage } from './types';
+
+const networkProblem: Problem = {
+  code: 'desk_unreachable',
+  description: 'Could not reach the local desk service. Check that it is running and try again.',
+  retry: true,
+};
+
+async function get<T>(url: string, signal: AbortSignal): Promise<T> {
+  const response = await fetch(url, { signal, cache: 'no-store' });
+  if (!response.ok) throw new Error('Desk service unavailable.');
+  return response.json();
+}
+
+export function useDesk() {
+  const [cases, setCases] = useState<Scenario[]>([]);
+  const [scenario, setScenario] = useState<Scenario | null>(null);
+  const [health, setHealth] = useState<Health | null>(null);
+  const [loadError, setLoadError] = useState(false);
+  const [loadAttempt, setLoadAttempt] = useState(0);
+  const [mode, setMode] = useState<Mode>('rehearsal');
+  const [evidence, setEvidence] = useState(new Map<string, Evidence>());
+  const [analysis, setAnalysis] = useState<Analysis | null>(null);
+  const [stage, setStage] = useState<Stage | null>(null);
+  const [problem, setProblem] = useState<Problem | null>(null);
+  const revision = useRef(0);
+  const pending = useRef<AbortController | null>(null);
+  const lastOptions = useRef({ bypass: false, cacheOnly: false });
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const signal = controller.signal;
+    void Promise.all([
+      get<Scenario[]>('/api/scenarios', signal),
+      get<Health>('/api/health', signal).catch(() => null),
+    ]).then(([scenarios, services]) => {
+      if (signal.aborted) return;
+      if (!scenarios.length) throw new Error('Scenarios unavailable.');
+      setCases(scenarios);
+      setScenario(scenarios[0]);
+      setHealth(services);
+      setMode(services?.nebius.configured ? 'live' : 'rehearsal');
+    }).catch(() => {
+      if (!signal.aborted) setLoadError(true);
+    });
+    return () => {
+      controller.abort();
+      pending.current?.abort();
+    };
+  }, [loadAttempt]);
+
+  function invalidate() {
+    revision.current += 1;
+    pending.current?.abort();
+    pending.current = null;
+    setAnalysis(null);
+    setProblem(null);
+    setStage(null);
+  }
+
+  async function run(snapshot: Scenario, selectedMode: Mode, bypass = false, cacheOnly = false) {
+    if (pending.current) return;
+    const controller = new AbortController();
+    const signal = controller.signal;
+    const requestRevision = ++revision.current;
+    const token = crypto.randomUUID();
+    pending.current = controller;
+    lastOptions.current = { bypass, cacheOnly };
+    setAnalysis(null);
+    setProblem(null);
+    setStage(cacheOnly ? 'matching' : 'reading');
+
+    const progress = window.setInterval(() => {
+      void get<{ stage: Stage | null }>('/api/progress/' + token, signal).then(({ stage }) => {
+        if (stage && !signal.aborted && requestRevision === revision.current) setStage(stage);
+      }).catch(() => {});
+    }, 180);
+
+    try {
+      const response = await fetch('/api/analyze', {
+        method: 'POST',
+        signal,
+        headers: { 'Content-Type': 'application/json', 'X-Analysis-Token': token },
+        body: JSON.stringify({
+          revision: requestRevision, scenario: snapshot, mode: selectedMode,
+          bypass_cache: bypass, cache_only: cacheOnly,
+        }),
+      });
+      const payload = await response.json();
+      if (signal.aborted || requestRevision !== revision.current) return;
+      if (!response.ok) {
+        if (payload.code === 'analysis_expired') setEvidence(new Map());
+        setProblem(payload.code && payload.description ? payload as Problem : networkProblem);
+        return;
+      }
+      const result = payload as Analysis;
+      if (result.revision !== requestRevision) {
+        setProblem(networkProblem);
+        return;
+      }
+      setEvidence(new Map(snapshot.reservations.map(({ guest }) => [guest, {
+        source: result.sources.extraction[guest],
+        events: result.events[guest],
+        commitments: result.commitments.filter((item) => item.guest === guest),
+      }])));
+      setAnalysis(result);
+    } catch {
+      if (!signal.aborted && requestRevision === revision.current) setProblem(networkProblem);
+    } finally {
+      window.clearInterval(progress);
+      if (pending.current === controller) {
+        pending.current = null;
+        setStage(null);
+        // Stop an in-flight progress read after the analysis has finished.
+        controller.abort();
+      }
+    }
+  }
+
+  function loadCase(id: string) {
+    const next = cases.find((item) => item.case_id === id);
+    if (!next) return;
+    invalidate();
+    setEvidence(new Map());
+    setScenario(next);
+  }
+
+  function changeMode(next: Mode) {
+    if (mode === next) return;
+    invalidate();
+    setEvidence(new Map());
+    setMode(next);
+  }
+
+  function switchAndAnalyze(next: Mode) {
+    if (!scenario) return;
+    changeMode(next);
+    void run(scenario, next);
+  }
+
+  function toggleRoom(number: string) {
+    if (!scenario) return;
+    const rooms = scenario.rooms.map((room) => room.number === number ? { ...room, available: !room.available } : room);
+    const next = { ...scenario, rooms };
+    invalidate();
+    setScenario(next);
+    if (scenario.reservations.every(({ guest }) => evidence.has(guest))) void run(next, mode, false, true);
+  }
+
+  function editMessage(guest: string, index: number, text: string) {
+    if (!scenario || scenario.reservations.find((item) => item.guest === guest)?.messages[index]?.text === text) return;
+    const reservations = scenario.reservations.map((item) => item.guest === guest ? {
+      ...item,
+      messages: item.messages.map((message, position) => position === index ? { ...message, text } : message),
+    } : item);
+    invalidate();
+    setEvidence((previous) => {
+      const next = new Map(previous);
+      next.delete(guest);
+      return next;
+    });
+    setScenario({ ...scenario, reservations });
+  }
+
+  return {
+    cases, scenario, health, loadError, mode, evidence, analysis, stage, problem,
+    loadCase, changeMode, switchAndAnalyze, toggleRoom, editMessage,
+    reload: () => { setLoadError(false); setLoadAttempt((attempt) => attempt + 1); },
+    analyze: (bypass = false) => { if (scenario) void run(scenario, mode, bypass); },
+    retry: () => {
+      if (scenario) void run(scenario, mode, lastOptions.current.bypass, lastOptions.current.cacheOnly);
+    },
+  };
+}

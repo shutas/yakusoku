@@ -1,0 +1,118 @@
+export type Feature = 'floor_9' | 'bathtub';
+export type Mode = 'live' | 'rehearsal';
+export type State = 'guaranteed' | 'requested' | 'released' | 'unclear';
+export type Source = 'live' | 'cached_live' | 'rehearsal';
+export type Matching = 'neo4j' | 'local' | 'skipped';
+
+export interface Room {
+  number: string;
+  floor: number;
+  bathroom: 'bathtub' | 'shower_only';
+  available: boolean;
+}
+
+export interface Message {
+  from: string;
+  text: string;
+}
+
+export interface Reservation {
+  guest: string;
+  assigned_room: string;
+  messages: Message[];
+}
+
+export interface Scenario {
+  case_id: string;
+  stay: string;
+  rooms: Room[];
+  reservations: Reservation[];
+}
+
+export interface Event {
+  message: number;
+  feature: Feature;
+  kind: 'request' | 'conditional' | 'guarantee' | 'release' | 'ack_release' | 'unclear';
+}
+
+export interface FeatureLink {
+  guest: string;
+  feature: Feature;
+}
+
+export interface Commitment extends FeatureLink {
+  state: State;
+  messages: number[];
+}
+
+export interface Question extends FeatureLink {
+  messages: number[];
+  text: string;
+}
+
+export interface Conflict {
+  guests: string[];
+  rooms: string[];
+  shortfall: number;
+}
+
+export interface Exclusion {
+  room: string;
+  available: boolean;
+  misses: FeatureLink[];
+}
+
+export interface Suggestion {
+  room: string;
+  valid: number;
+  changes: number;
+}
+
+export interface Analysis {
+  revision: number;
+  status: 'feasible' | 'blocked' | 'review';
+  sources: { extraction: Record<string, Source>; matching: Matching };
+  events: Record<string, Event[]>;
+  commitments: Commitment[];
+  questions: Question[];
+  eligible: Record<string, string[]> | null;
+  checked: number | null;
+  valid: number | null;
+  plan: Record<string, string> | null;
+  changes: number | null;
+  guarantees_kept: number | null;
+  unmet: FeatureLink[] | null;
+  conflict: Conflict | null;
+  suggestion: Suggestion | null;
+  exclusions: Exclusion[];
+  matching_notice: string | null;
+}
+
+interface ServiceHealth {
+  configured: boolean;
+  status: 'not_configured' | 'unchecked' | 'connected' | 'unavailable';
+  tested_successfully: boolean;
+}
+
+export interface Health {
+  nebius: ServiceHealth & { model: string | null; prompt_version: string };
+  neo4j: ServiceHealth;
+}
+
+export interface Problem {
+  code: string;
+  description: string;
+  retry: boolean;
+  rehearsal?: boolean;
+  live?: boolean;
+  reset?: boolean;
+  fields?: { path: string; message: string }[];
+}
+
+export interface Evidence {
+  source: Source;
+  events: Event[];
+  commitments: Commitment[];
+}
+
+export type Stage = 'reading' | 'matching';
