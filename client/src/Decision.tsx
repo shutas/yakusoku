@@ -165,6 +165,7 @@ function Blocked({ result, scenario, inspectedRoom, inspectRoom, open, reopen }:
   const selected = result.exclusions.find((item) => item.room === inspectedRoom)
     ?? result.exclusions.find((item) => item.available && !conflict.rooms.includes(item.room))
     ?? result.exclusions[0];
+  const affected = result.affected_guests ?? [];
   const suggestion = result.suggestion;
   const proof = conflict.rooms.length === 0 && conflict.guests.length === 1
     ? t(name(conflict.guests[0]) + ' has no eligible room.', name(conflict.guests[0]) + '様の条件を満たす客室がありません。')
@@ -177,6 +178,29 @@ function Blocked({ result, scenario, inspectedRoom, inspectRoom, open, reopen }:
         title={t('No valid plan', '配室案が見つかりません')}>
         <p>{proof}</p>
       </Verdict>
+      {affected.length > 0 && (
+        <section className="apology-panel" aria-labelledby="apology-heading">
+          <h4 id="apology-heading">{t('Guests to apologize to', 'お詫びが必要な宿泊者')}</h4>
+          <p>{t('If you use the fallback that keeps the most guarantees.', '最も多くの確約を守れる代替案を選んだ場合。')}</p>
+          <ul>
+            {affected.map(({ guest, room, missed_guarantees }) => {
+              const missed = list(missed_guarantees.map((feature) => localized(featureLabel[feature], language)));
+              return (
+                <li key={guest}>
+                  <button type="button" className="apology-guest" onClick={() => open(guest)}>
+                    <span><strong>{name(guest)}</strong>
+                      {missed && <span>{t((missed_guarantees.length === 1 ? 'Unmet guarantee' : 'Unmet guarantees') + ' · ' + missed,
+                        '守れない確約 · ' + missed)}</span>}
+                    </span>
+                    <span>{room === null ? t('No room in this fallback', 'ご案内できる客室なし') : t('Fallback room ' + room, '代替客室 ' + room + '号室')}</span>
+                    <ArrowRight size={14} />
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
       <div className="conflict-heading"><h3>{conflict.guests.length === 1 ? t('Why no room qualifies', '条件を満たせない理由')
         : t('Competing for the same rooms', '同じ客室に希望が集中')}</h3><span>{statistics(result, language)}</span></div>
       <ul className="conflict-list" aria-label={t('Conflict eligibility', '競合している宿泊者の対象客室')}>
@@ -249,13 +273,17 @@ function Review({ result, open }: { result: Analysis; open: (guest: string) => v
 }
 
 export function Decision(props: Props) {
-  const { t, language } = useLanguage();
+  const { t, language, list, name } = useLanguage();
   const { scenario, result, problem, stage, find, runUncached, open } = props;
+  const affected = result?.affected_guests?.map(({ guest }) => name(guest)) ?? [];
+  const affectedAnnouncement = affected.length > 0
+    ? t(' The fallback calls for an apology to ' + list(affected) + '.', '代替案では' + list(affected.map((guest) => guest + '様')) + 'へのお詫びが必要です。')
+    : '';
   const progress = stage === 'reading' ? t('Reading guest messages', '宿泊者のメッセージを分析中') : t('Checking room assignments', '配室を照合中');
   const announcement = stage ? progress : problem ? problemText(problem, language) : result?.status === 'feasible'
     ? t('Valid room plan. ' + statistics(result, language) + '. ' + count(result.changes!, 'room change') + '.',
       '配室案が見つかりました。変更は' + result.changes + '件です。')
-    : result?.status === 'blocked' ? t('No valid plan. Shortfall of ' + result.conflict?.shortfall + '.', result.conflict?.shortfall + '室不足しています。')
+    : result?.status === 'blocked' ? t('No valid plan. Shortfall of ' + result.conflict?.shortfall + '.', result.conflict?.shortfall + '室不足しています。') + affectedAnnouncement
       : result?.status === 'review' ? result.questions.map((item) => questionText(item, language)).join(' ')
         : t('Ready to find a plan.', '配室確認の準備ができました。');
 

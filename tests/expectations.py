@@ -36,6 +36,7 @@ CASE_THREADS = {
 GUESTS = ("Aya", "Ben", "Chika")
 
 CONFLICTS = {"02": {"guests": list(GUESTS), "rooms": ["202", "302"], "shortfall": 1}}
+AFFECTED_GUESTS = {"02": [{"guest": "Aya", "room": "102", "missed_guarantees": ["floor_3"]}]}
 QUESTIONS = {
     "06": [{
         "guest": "Chika", "feature": "bathtub", "messages": [1, 2],
@@ -60,6 +61,7 @@ def outcome_matches(case_id: str, result: dict) -> bool:
     return (
         decision_signature(result) == EXPECTED[case_id]
         and result["conflict"] == CONFLICTS.get(case_id)
+        and result["affected_guests"] == AFFECTED_GUESTS.get(case_id, [])
         and result["questions"] == expected_questions
         and (result["sources"]["matching"] == "skipped") == bool(expected_questions)
     )

@@ -4,7 +4,7 @@ Verified on 12 December 2026 JST on macOS arm64 using Python 3.13, Node.js 22, a
 
 | Check | Observed result |
 | --- | --- |
-| `make test` | 50 Python checks and 8 Chromium checks passed. All eight six-room fixtures matched their expected decisions, evidence, counts and assignments. |
+| `make test` | 51 Python checks and 8 Chromium checks passed. The fixtures matched their expected decisions, evidence, counts, assignments and affected guests. |
 | `make test-graph` against Neo4j Aura | All seven resolved cases matched local eligibility and evidence. The snapshots included all six rooms, and occupied rooms never appeared among eligible rooms. The ambiguous case skipped matching. Zero nodes remained across eight unique run IDs. |
 | `make graph` and `YAKUSOKU_ENV_FILE=.env.graph make test-graph` | Neo4j Community started under Docker Compose with the Podman engine. Connectivity, parity and rollback passed against the local instance. |
 | `make build` | TypeScript and the production bundle passed. Rollup reported that it ignored React Server Component directives in the icon library. The built desk was exercised through the browser. |
@@ -31,15 +31,17 @@ Case 06 asked “Did the hotel confirm the bathtub or breakfast?” and skipped 
 
 Chromium loaded the bundled Inter font and verified the English and Japanese chat layouts. **View graph** showed the six-room inventory before analysis and rendered **20 nodes and 25 relationships** from Neo4j after the live room check. A regression check also exercised an older API response without a graph. Both views showed 101 and 201 as occupied.
 
+The darker occupied cards kept a text contrast ratio of **5.55:1** for the **Occupied** label. After Chika’s guarantee, **Guests to apologize to** named Aya and identified her third-floor guarantee as unmet if offered room 102. Selecting Aya opened the hotel’s original reply. The browser check covered the apology panel in both languages, including at 360 px.
+
 ## Timed live judging rehearsal
 
 The initial spoken rehearsal took **2:23.8** at 1366 × 768 using narration at 140 words per minute and an eight-second judge pause. The updated six-room flow below was checked in the production browser at the same resolution. Both message analyses made fresh Nebius Token Factory calls. Neo4j Aura matched rooms in all three decisions.
 
 | Live decision | Click to verdict | Observed result |
 | --- | ---: | --- |
-| Recover from the 301 outage | 2.01 s | One of six assignments works. Two guarantees kept, three room moves, and Chika’s tub preference unmet. |
-| Edit Chika’s reply to guarantee the tub | 1.12 s | Zero of six assignments work. Three guests need two qualifying rooms. |
-| Reopen 301 | 0.27 s | Two of 24 assignments work. Three guarantees kept and zero moves. Matching reused the message evidence from the edited reply. |
+| Recover from the 301 outage | 2.00 s | One of six assignments works. Two guarantees kept, three room moves, and Chika’s tub preference unmet. |
+| Edit Chika’s reply to guarantee the tub | 0.90 s | Zero of six assignments work. Under the fallback, Aya’s floor guarantee would be missed. |
+| Reopen 301 | 0.31 s | Two of 24 assignments work. All three guarantees are kept with zero moves, and the apology panel clears. Matching reused the message evidence. |
 
 The pilot found that **Run uncached** was partly below the fold. It is now next to **Find a plan** and also available inside the evidence drawer. Both controls passed the projector and narrow layout checks. [Updated run of show](DEMO.md)
 
@@ -49,7 +51,7 @@ The same case 01 moved from one valid plan to zero, then recovered to two with t
 
 | Mode | Automated A → B → C | Room-only update |
 | --- | ---: | ---: |
-| Rehearsal + local predicate, six-room demo | 761 ms | 78 ms |
+| Rehearsal + local predicate, six-room demo | 732 ms | 70 ms |
 | Rehearsal + Neo4j Aura, original demo | 2,604 ms | 321 ms |
 | Rehearsal + Neo4j Community, original demo | 777 ms | 120 ms |
 

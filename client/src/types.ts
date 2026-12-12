@@ -89,6 +89,12 @@ export interface Suggestion {
   changes: number;
 }
 
+export interface AffectedGuest {
+  guest: string;
+  room: string | null;
+  missed_guarantees: Feature[];
+}
+
 export interface Analysis {
   revision: number;
   status: 'feasible' | 'blocked' | 'review';
@@ -106,6 +112,7 @@ export interface Analysis {
   conflict: Conflict | null;
   suggestion: Suggestion | null;
   exclusions: Exclusion[];
+  affected_guests?: AffectedGuest[];
   matching_notice: string | null;
   graph: GraphSnapshot | null;
 }

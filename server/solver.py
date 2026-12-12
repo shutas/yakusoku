@@ -1,7 +1,7 @@
 from itertools import combinations, permutations
 
 from .eligibility import Eligibility, local_eligibility, room_features
-from .models import Scenario
+from .models import Feature, Scenario
 from .reducer import Commitment
 
 
@@ -53,6 +53,35 @@ def solve(scenario: Scenario, commitments: list[Commitment], eligible: Eligibili
         "status": "blocked", "checked": checked, "valid": 0, "plan": None, "changes": None,
         "guarantees_kept": None, "unmet": None, "conflict": first_conflict(eligible),
     }
+
+
+def fallback_impact(scenario: Scenario, commitments: list[Commitment]) -> list[dict]:
+    original = {guest.guest: guest.assigned_room for guest in scenario.reservations}
+    guests = sorted(original)
+    available = {room.number: room_features(room) for room in scenario.rooms if room.assignable}
+    guaranteed: dict[str, list[Feature]] = {guest: [] for guest in guests}
+    for item in commitments:
+        if item.state == "guaranteed":
+            guaranteed[item.guest].append(item.feature)
+
+    # Unassigned places let the fallback use every possible room during a capacity shortage.
+    places: list[str | None] = sorted(available)
+    places.extend([None] * max(0, len(guests) - len(places)))
+    best_score = None
+    best_impact = []
+    for choice in permutations(places, len(guests)):
+        impact = []
+        changes = 0
+        for guest, room in zip(guests, choice, strict=True):
+            features = available[room] if room is not None else set()
+            missed = [feature for feature in guaranteed[guest] if feature not in features]
+            if missed or room is None:
+                impact.append({"guest": guest, "room": room, "missed_guarantees": missed})
+            changes += room != original[guest]
+        score = (sum(len(item["missed_guarantees"]) for item in impact), len(impact), changes)
+        if best_score is None or score < best_score:
+            best_score, best_impact = score, impact
+    return best_impact
 
 
 def inspect_exclusions(scenario: Scenario, commitments: list[Commitment], conflict: dict) -> list[dict]:

@@ -17,7 +17,7 @@ from .graph import GraphIntegrityError, GraphUnavailable, Neo4jMatching
 from .models import AnalyzeRequest
 from .reducer import reduce_thread
 from .settings import ROOT, Settings
-from .solver import inspect_exclusions, reopening_suggestion, solve
+from .solver import fallback_impact, inspect_exclusions, reopening_suggestion, solve
 
 DIST = ROOT / "client" / "dist"
 MAX_BODY = 1024 * 1024
@@ -59,7 +59,7 @@ async def _analyze(app: FastAPI, data: AnalyzeRequest, token: str | None) -> dic
         ],
         "eligible": None, "checked": None, "valid": None, "plan": None, "changes": None,
         "guarantees_kept": None, "unmet": None, "conflict": None, "suggestion": None,
-        "exclusions": [], "matching_notice": None, "graph": None,
+        "exclusions": [], "affected_guests": [], "matching_notice": None, "graph": None,
         "timings": {"extraction_ms": extraction_ms, "matching_ms": None},
     }
     if questions:
@@ -89,6 +89,7 @@ async def _analyze(app: FastAPI, data: AnalyzeRequest, token: str | None) -> dic
     decision = solve(data.scenario, commitments, eligible)
     result.update(decision, eligible=eligible)
     if decision["conflict"]:
+        result["affected_guests"] = fallback_impact(data.scenario, commitments)
         result["exclusions"] = inspect_exclusions(data.scenario, commitments, decision["conflict"])
         result["suggestion"] = reopening_suggestion(data.scenario, commitments)
     result["timings"]["matching_ms"] = round((perf_counter() - matching_started) * 1000, 1)

@@ -81,13 +81,19 @@ test('room outage, guarantee edit, and verified reopening use the same baseline'
   await expect(decision.getByText('Shortfall of 1', { exact: true })).toBeVisible();
   await expect(decision.getByRole('list', { name: 'Proposed room assignments' })).toHaveCount(0);
   await expect(decision.getByText('Aya needs the third floor. Ben and Chika need a bathtub.')).toBeVisible();
+  const apologies = decision.getByRole('region', { name: 'Guests to apologize to' });
+  const ayaApology = apologies.getByRole('button', { name: /^Aya/ });
+  await expect(apologies.getByRole('button')).toHaveCount(1);
+  await expect(ayaApology).toContainText('Unmet guarantee · Third floor');
+  await expect(ayaApology).toContainText('Fallback room 102');
+  await expect(decision.getByRole('status')).toContainText('The fallback calls for an apology to Aya.');
   await expect(switch301).not.toBeChecked();
   if (process.env.YAKUSOKU_EXPECT_NEO4J === '1') {
     await expect(page.getByLabel('Room matching status').getByText('Neo4j matching')).toBeVisible();
   }
   await screenshot(page, 'b-conflict');
 
-  await decision.getByRole('button', { name: 'Inspect promises' }).click();
+  await ayaApology.click();
   await expect(drawer.locator('.promise-line blockquote')).toHaveText('We guarantee a room on the third floor.');
   await drawer.getByRole('button', { name: 'Chika', exact: true }).click();
   await expect(drawer.locator('.promise-line blockquote')).toHaveText('We guarantee a room with a bathtub.');
@@ -101,6 +107,7 @@ test('room outage, guarantee edit, and verified reopening use the same baseline'
   await expect(decision.getByRole('heading', { name: 'Valid room plan' })).toBeVisible();
   const reopenMs = Date.now() - start;
   await expect(decision.getByText('2 of 24 assignments keep every guarantee.')).toBeVisible();
+  await expect(apologies).toHaveCount(0);
   await expect(decision.getByText('Room changes', { exact: true }).locator('..')).toHaveText('0Room changes');
   await expect(decision.getByText('Guarantees kept', { exact: true }).locator('..')).toHaveText('3Guarantees kept');
   for (const route of ['Room 301 to 301', 'Room 302 to 302', 'Room 202 to 202']) {

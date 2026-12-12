@@ -44,9 +44,9 @@ Choose **Run uncached** in the drawer. The desk closes the drawer and returns to
 
 ### 1:32 · Explain the shortfall
 
-Point to **Shortfall of 1**, the qualifying rooms, and the explanation for **102**. Select **201** in the room explanation panel when you mention the checked-in guest.
+Point to **Shortfall of 1**, the qualifying rooms, and **Guests to apologize to**. Select **201** in the room explanation panel when you mention the checked-in guest.
 
-> Now there is no valid plan. Aya can only use 302. Ben and Chika both need a bathtub, so they can use 202 or 302. Three guests are competing for two qualifying rooms. Room 201 has a bathtub and a checked-in guest, so it stays occupied.
+> Three guests need two qualifying rooms. Room 201 has a bathtub, but someone already checked in. If we offer Aya room 102, Ben and Chika keep their bathtub guarantees with just one move overall. The desk names Aya and the third-floor guarantee we’d need to apologize for.
 
 ### 1:51 · Reopen 301
 
