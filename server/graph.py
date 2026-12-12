@@ -31,8 +31,12 @@ CREATE (room)-[:OFFERS]->(offered)
 
 _CREATE_GUESTS = """
 UNWIND $guests AS row
-MATCH (room:YakusokuRoom {run_id: $run, number: row.assigned})
-CREATE (guest:YakusokuGuest {run_id: $run, name: row.guest})-[:TENTATIVELY_IN]->(room)
+CREATE (guest:YakusokuGuest {run_id: $run, name: row.guest})
+WITH guest, row
+CALL (guest, row) {
+  MATCH (room:YakusokuRoom {run_id: $run, number: row.assigned})
+  CREATE (guest)-[:TENTATIVELY_IN]->(room)
+}
 WITH guest, row
 UNWIND row.messages AS message
 CREATE (guest)-[:HAS_MESSAGE]->(:YakusokuMessage {run_id: $run, guest: row.guest, index: message})

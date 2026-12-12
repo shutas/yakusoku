@@ -1,7 +1,6 @@
 export type Feature = 'floor_3' | 'floor_9' | 'bathtub';
-export type Mode = 'live' | 'rehearsal';
 export type State = 'guaranteed' | 'requested' | 'released' | 'unclear';
-export type Source = 'live' | 'cached_live' | 'rehearsal';
+export type Source = 'live' | 'sample';
 export type Matching = 'neo4j' | 'local' | 'skipped';
 
 export interface Room {
@@ -19,7 +18,7 @@ export interface Message {
 
 export interface Reservation {
   guest: string;
-  assigned_room: string;
+  assigned_room: string | null;
   messages: Message[];
 }
 
@@ -132,9 +131,6 @@ export interface Problem {
   code: string;
   description: string;
   retry: boolean;
-  rehearsal?: boolean;
-  live?: boolean;
-  reset?: boolean;
   fields?: { path: string; message: string }[];
 }
 

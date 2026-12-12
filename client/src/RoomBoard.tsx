@@ -1,4 +1,5 @@
-import { Bath, CircleAlert, DoorClosed, DoorOpen, LayoutGrid, Lock, ShowerHead } from 'lucide-react';
+import { Bath, ChevronDown, CircleAlert, DoorClosed, DoorOpen, LayoutGrid, Lock, ShowerHead } from 'lucide-react';
+import { ordered } from './copy';
 import { useLanguage } from './language';
 import type { Language } from './language';
 import type { Analysis, Room, Scenario } from './types';
@@ -9,6 +10,7 @@ interface Props {
   compare: boolean;
   inspectedRoom: string | null;
   toggleRoom: (room: string) => void;
+  assignGuest: (room: string, guest: string | null) => void;
   inspectRoom: (room: string) => void;
 }
 
@@ -21,13 +23,17 @@ export function isAssignable(room: Room) {
   return room.available && !room.occupied;
 }
 
-export function RoomBoard({ scenario, decision, compare, inspectedRoom, toggleRoom, inspectRoom }: Props) {
+export function RoomBoard({ scenario, decision, compare, inspectedRoom, toggleRoom, assignGuest, inspectRoom }: Props) {
   const { t, name, language } = useLanguage();
   const floors = [...new Set(scenario.rooms.map((room) => room.floor))].sort((a, b) => b - a);
   const available = scenario.rooms.filter(isAssignable).length;
   const occupied = scenario.rooms.filter((room) => room.occupied).length;
   const unavailable = scenario.rooms.length - available - occupied;
-  const occupants = new Map(scenario.reservations.map(({ assigned_room, guest }) => [assigned_room, guest]));
+  const guests = ordered(scenario.reservations);
+  const occupants = new Map<string, string>();
+  for (const { guest, assigned_room } of guests) {
+    if (assigned_room !== null) occupants.set(assigned_room, guest);
+  }
   const proposed = compare && decision?.plan ? new Map(Object.entries(decision.plan).map(([guest, room]) => [room, guest])) : null;
   const conflict = decision?.conflict;
 
@@ -38,7 +44,7 @@ export function RoomBoard({ scenario, decision, compare, inspectedRoom, toggleRo
           <span className="panel-icon"><LayoutGrid size={19} /></span>
           <div>
             <h2 id="rooms-heading">{t('Room board', '客室一覧')}</h2>
-            <p>{proposed ? t('Tentative and proposed assignments', '仮配室と提案の比較') : t('Tentative assignments', '現在の仮配室')}</p>
+            <p>{proposed ? t('Current and proposed assignments', '現在の配室と提案の比較') : t('Current assignments', '現在の配室')}</p>
           </div>
         </div>
         <div className="board-counts">
@@ -90,8 +96,18 @@ export function RoomBoard({ scenario, decision, compare, inspectedRoom, toggleRo
                     </div>
                     <div className="room-occupancy">
                       {guest || room.occupied ? <DoorClosed size={14} /> : <DoorOpen size={14} />}
-                      <span>{room.occupied ? t('Guest checked in', 'チェックイン済み') : guest
-                        ? <><b>{name(guest)}</b><span className="occupancy-note"> · {t('Tentative', '仮配室')}</span></> : t('Empty', '空室')}</span>
+                      {room.occupied ? <span>{t('Guest checked in', 'チェックイン済み')}</span> : (
+                        <label className="select-control room-guest-control">
+                          <span className="sr-only">{t('Assigned guest for room ' + room.number, room.number + '号室の宿泊者')}</span>
+                          <select value={guest ?? ''} disabled={!room.available && !guest}
+                            onChange={(event) => assignGuest(room.number, event.target.value || null)}>
+                            <option value="">{t('Empty', '空室')}</option>
+                            {guests.filter(({ guest: candidate }) => room.available || candidate === guest)
+                              .map(({ guest: candidate }) => <option key={candidate} value={candidate}>{name(candidate)}</option>)}
+                          </select>
+                          <ChevronDown size={12} aria-hidden="true" />
+                        </label>
+                      )}
                       {qualifies && <span className="room-qualifies">{t('In conflict', '希望が競合')}</span>}
                     </div>
                     {proposed && !room.occupied && <div className="room-proposal">{t('Proposed', '提案')} <b>{nextGuest ? name(nextGuest) : t('Empty', '空室')}</b></div>}

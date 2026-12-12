@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowRight, ChevronRight, CircleHelp, Clock3, FileText, FlaskConical, MessageSquareText, Pencil, ShieldCheck, X } from 'lucide-react';
+import { ArrowRight, ChevronRight, CircleHelp, Clock3, FileText, MessageSquareText, Pencil, ShieldCheck, X } from 'lucide-react';
 import { chikaRequest, conditionalReply, eventLabel, featureLabel, guaranteedReply, messageLanguage, ordered, shownMessage, sourceLabel, stateLabel } from './copy';
 import { localized, questionText, useLanguage } from './language';
 import type { Commitment, Evidence, Message, Question, Reservation } from './types';
@@ -40,7 +40,8 @@ export function Guests({ guests, evidence, conflict, open }: GuestProps) {
               aria-label={t('View ' + guest + '’s messages', guest + '様のメッセージを表示')} key={item.guest} onClick={() => open(item.guest)}>
               <span className="guest-top">
                 <span className="guest-avatar">{[...guest][0]}</span>
-                <span className="guest-name"><strong>{guest}</strong><span>{t('Room ' + item.assigned_room, item.assigned_room + '号室')}</span></span>
+                <span className="guest-name"><strong>{guest}</strong><span>{item.assigned_room === null
+                  ? t('No room assigned', '未配室') : t('Room ' + item.assigned_room, item.assigned_room + '号室')}</span></span>
                 <ChevronRight size={17} className="guest-open" />
               </span>
               <span className="guest-chips">
@@ -66,11 +67,10 @@ interface DrawerProps {
   close: () => void;
   edit: (guest: string, index: number, text: string) => void;
   analyze: () => void;
-  runUncached?: () => void;
   busy: boolean;
 }
 
-export function EvidenceDrawer({ guest, guests, evidence, questions, conflict, open, close, edit, analyze, runUncached, busy }: DrawerProps) {
+export function EvidenceDrawer({ guest, guests, evidence, questions, conflict, open, close, edit, analyze, busy }: DrawerProps) {
   const { language, t, name } = useLanguage();
   const dialog = useRef<HTMLDialogElement>(null);
   const [editing, setEditing] = useState<number | null>(null);
@@ -139,7 +139,8 @@ export function EvidenceDrawer({ guest, guests, evidence, questions, conflict, o
 
         <div className="drawer-content">
           <div className="thread-heading">
-            <div><h3>{name(guest.guest)}</h3><p>{t('Tentative room ' + guest.assigned_room, '仮配室 ' + guest.assigned_room + '号室')}</p></div>
+            <div><h3>{name(guest.guest)}</h3><p>{guest.assigned_room === null
+              ? t('No room assigned', '未配室') : t('Assigned room ' + guest.assigned_room, '配室 ' + guest.assigned_room + '号室')}</p></div>
             <span className="thread-source">{evidence ? localized(sourceLabel[evidence.source], language) : t('Not analyzed', '未分析')}</span>
           </div>
           {active.length > 0 && (
@@ -212,18 +213,11 @@ export function EvidenceDrawer({ guest, guests, evidence, questions, conflict, o
               </div>
             </section>
           )}
-          {changed && <p className="edit-notice" role="status">{t('Message saved. Run the analysis to use the edited reply.', 'メッセージを保存しました。変更後の返信で配室を確認できます。')}</p>}
+          {changed && <p className="edit-notice" role="status">{t('Message saved. Check assignments to use the edited reply.', 'メッセージを保存しました。変更後の返信で配室を確認できます。')}</p>}
         </div>
         <footer className="drawer-footer">
           <button type="button" className="button button-quiet" onClick={dismiss}>{t('Back to desk', 'フロントに戻る')}</button>
-          <div className="analysis-actions">
-            {runUncached && (
-              <button type="button" className="button button-quiet uncached-button" disabled={busy} onClick={runUncached}>
-                <FlaskConical size={15} /> {t('Run uncached', '最初から分析')}
-              </button>
-            )}
-            <button type="button" className="button button-primary" disabled={busy} onClick={analyze}>{t('Find a plan', '配室を確認')} <ArrowRight size={16} /></button>
-          </div>
+          <button type="button" className="button button-primary" disabled={busy} onClick={analyze}>{t('Check assignments', '配室を確認')} <ArrowRight size={16} /></button>
         </footer>
       </div>
     </dialog>

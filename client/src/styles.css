@@ -38,7 +38,7 @@ svg { flex: none; stroke-width: 1.8; }
 .topbar { background: #f8fbff; border-bottom: 1px solid var(--line); }
 .topbar-inner {
   max-width: 1260px; min-height: 68px; padding: 9px 28px; margin: 0 auto;
-  display: flex; align-items: center; gap: 23px;
+  display: flex; align-items: center; flex-wrap: wrap; gap: 12px 23px;
 }
 .brand { display: inline-flex; align-items: center; gap: 9px; white-space: nowrap; }
 .brand-mark { display: block; width: 36px; height: 36px; flex: none; }
@@ -59,10 +59,7 @@ svg { flex: none; stroke-width: 1.8; }
 .button-primary:not(:disabled):hover { background: #164797; border-color: #164797; }
 .button-quiet { background: var(--surface); border-color: #d1ddeb; }
 .button-quiet:not(:disabled):hover { background: #edf4ff; border-color: #adc3e4; }
-.analysis-actions {
-  display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 7px; margin-left: auto;
-}
-.analysis-actions > .button { flex: none; white-space: nowrap; }
+.find-button { flex: none; }
 .text-button {
   display: inline-flex; align-items: center; gap: 7px; padding: 6px 0;
   border: 0; background: none; color: #2558a5; font-weight: 700; text-align: left; font-size: 12.5px;
@@ -84,19 +81,15 @@ svg { flex: none; stroke-width: 1.8; }
   letter-spacing: .09em; text-transform: uppercase; color: #365b92; margin-bottom: 8px;
 }
 h1 { font: 710 clamp(32px, 4.1vw, 51px)/1.08 var(--typeface); letter-spacing: -.047em; color: #142c52; }
-.service-indicators { display: flex; gap: 13px; flex: none; align-items: start; }
+.service-indicators { display: flex; gap: 13px; align-items: start; }
 .service {
-  display: flex; flex-direction: column; align-items: start; min-width: 128px;
-  padding-left: 13px; border-left: 1px solid #d8e4f4;
+  display: flex; flex-direction: column; align-items: start; min-width: 0;
+  padding-left: 12px; border-left: 1px solid #d8e4f4;
 }
-.service-label { display: inline-flex; align-items: center; gap: 5px; color: var(--muted); font-weight: 660; font-size: 11.5px; margin-bottom: 6px; }
-.service-select select { min-height: 29px; padding: 4px 23px 4px 7px; font-size: 11.5px; background: transparent; border-radius: 6px; }
-.service-select > svg { right: 5px; }
+.service-label { color: var(--muted); font-weight: 660; font-size: 10px; }
 .service-value {
-  display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px;
-  font-weight: 750; min-height: 29px; max-width: 140px;
+  display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 740;
 }
-.service-note { color: var(--muted); font-size: 10.5px; margin-top: 3px; }
 
 .desk-grid {
   display: grid; grid-template-columns: minmax(0, 1.32fr) minmax(0, 1fr);
@@ -170,7 +163,13 @@ h1 { font: 710 clamp(32px, 4.1vw, 51px)/1.08 var(--typeface); letter-spacing: -.
   border-top: 1px solid #e1eaf5; font-size: 11.5px; color: var(--muted);
 }
 .unavailable .room-occupancy { border-color: #eeddd5; }
-.room-occupancy b { color: var(--ink); }
+.room-guest-control { flex: 1 1 75px; }
+.room-guest-control select {
+  min-height: 27px; border-color: #cbd8e9; border-radius: 6px; background: #ffffffc9;
+  padding: 3px 21px 3px 7px; font-size: 11px;
+}
+.room-guest-control select:disabled { cursor: default; color: var(--muted); }
+.room-guest-control > svg { right: 6px; }
 .room-qualifies { margin-left: auto; font-size: 10px; color: #784a28; font-weight: 700; }
 .room-proposal { font-size: 11.5px; color: #356299; padding-top: 3px; overflow-wrap: anywhere; }
 
@@ -231,7 +230,15 @@ h1 { font: 710 clamp(32px, 4.1vw, 51px)/1.08 var(--typeface); letter-spacing: -.
 .ready-stats strong, .decision-stats strong { font-size: 23px; font-variant-numeric: tabular-nums; line-height: 1; padding-bottom: 3px; }
 .ready-stats span, .decision-stats span { color: var(--muted); font-size: 10.5px; line-height: 1.25; }
 .decision-stats .amber-stat strong { color: var(--amber); }
-.ready-thread { margin: 8px 0 0; }
+.arrivals-needing-rooms { margin: 0; padding: 0; list-style: none; }
+.arrivals-needing-rooms button {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  width: 100%; border: 0; border-bottom: 1px solid #e8eef7;
+  color: #244d88; background: transparent; text-align: left; padding: 9px 6px; font-size: 12px;
+}
+.arrivals-needing-rooms button:hover { background: #f3f7fd; }
+.arrivals-needing-rooms small { display: block; color: var(--muted); font-size: 11.5px; }
+.ready-note { margin-top: 10px; color: var(--muted); font-size: 12px; }
 
 .plan-list, .conflict-list { list-style: none; margin: 2px 0 0; padding: 0; }
 .plan-row {
@@ -263,7 +270,7 @@ h1 { font: 710 clamp(32px, 4.1vw, 51px)/1.08 var(--typeface); letter-spacing: -.
 }
 .preference-note:hover { background: #f8edd6; }
 .preference-note > svg:last-child { margin-left: auto; }
-.compare-button { margin-top: 4px; }
+.plan-actions { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 5px 10px; margin-top: 9px; }
 .compare-button[aria-pressed="true"] { text-decoration: underline; text-underline-offset: 3px; }
 
 .apology-panel {
@@ -414,7 +421,8 @@ body:has(.evidence-drawer[open], .graph-dialog[open]) { overflow: hidden; }
     display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; padding-block: 9px;
     grid-template-areas: "brand brand brand language language language"
                          "case case case case case case"
-                         "reset reset reset graph graph graph";
+                         "reset reset reset graph graph graph"
+                         "services services services services services services";
   }
   .brand { grid-area: brand; }
   .language-control { grid-area: language; justify-self: end; }
@@ -422,9 +430,9 @@ body:has(.evidence-drawer[open], .graph-dialog[open]) { overflow: hidden; }
   .reset-button { grid-area: reset; }
   .topbar-controls { display: contents; }
   .case-control { grid-area: case; width: 100%; }
+  .service-indicators { grid-area: services; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .brand > strong { font-size: 21px; }
   .brand-mark { width: 32px; height: 32px; }
-  .decision .panel-header:has(.uncached-button) { flex-wrap: wrap; }
   .floor-row { grid-template-columns: minmax(0, 1fr); gap: 4px; }
   .floor-label { flex-direction: row; align-items: baseline; justify-content: flex-start; padding: 2px 0; gap: 4px; background: none; border: 0; }
   .floor-label strong { font-family: inherit; font-size: 12px; font-weight: 750; }
@@ -440,7 +448,6 @@ body:has(.evidence-drawer[open], .graph-dialog[open]) { overflow: hidden; }
   .room-card { padding-inline: 7px; }
   .panel-header { flex-wrap: wrap; }
   .panel-heading { gap: 6px; }
-  .room-occupancy .occupancy-note { display: none; }
   .room-switch { transform: scale(.91); transform-origin: right center; }
   .service-indicators { flex-wrap: wrap; }
   .reason-controls { gap: 3px; }

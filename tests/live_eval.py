@@ -23,7 +23,7 @@ async def evaluate() -> int:
         for revision, (case_id, scenario) in enumerate(SCENARIOS.items(), start=1):
             started = perf_counter()
             try:
-                request = AnalyzeRequest(revision=revision, scenario=scenario, mode="live", bypass_cache=True)
+                request = AnalyzeRequest(revision=revision, scenario=scenario)
                 result = await _analyze(app, request, None)
             except AnalysisError as exc:
                 latency = round((perf_counter() - started) * 1000)

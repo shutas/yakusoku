@@ -22,18 +22,20 @@ test('room outage, guarantee edit, and verified reopening use the same baseline'
   });
   await page.goto('/');
   const switch301 = page.getByRole('switch', { name: 'Room 301 in service' });
-  const decision = page.getByRole('region', { name: 'Tonight’s decision' });
+  const decision = page.getByRole('region', { name: 'Assignment check' });
   const drawer = page.getByRole('dialog');
   const verifyStart = Date.now();
   await expect(switch301).not.toBeChecked();
   await expect(page.getByRole('banner').getByRole('button')).toHaveText(['Reset demo', 'View graph']);
+  await expect(page.getByRole('banner').getByLabel('Message extraction status')).toBeVisible();
+  await expect(page.getByRole('banner').getByLabel('Room matching status')).toBeVisible();
   await expect(page.locator('link[rel="icon"]')).toHaveAttribute('href', '/assets/yakusoku-mark.svg');
   const logo = page.locator('.brand-mark');
   await expect(logo).toHaveJSProperty('complete', true);
   expect(await logo.evaluate((mark) => (mark as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
   await expect(page.getByText(/Booking preview|Before check-in|Fictional property|Room reassignment preview/)).toHaveCount(0);
-  await expect(decision.getByRole('heading', { name: 'Can Aya take room 102?' })).toBeVisible();
-  await expect(page.getByRole('article', { name: 'Room 102' }).getByText('Empty')).toBeVisible();
+  await expect(decision.getByRole('list', { name: 'Arrivals needing a room' })).toContainText('Room 301 out of service');
+  await expect(page.getByRole('combobox', { name: 'Assigned guest for room 102' })).toHaveValue('');
   const board = page.getByRole('region', { name: 'Room board' });
   await expect(board.locator('.floor-row')).toHaveCount(3);
   await expect(board.getByRole('article')).toHaveCount(6);
@@ -44,13 +46,14 @@ test('room outage, guarantee edit, and verified reopening use the same baseline'
     await expect(occupied.getByText('Occupied', { exact: true })).toBeVisible();
     await expect(occupied.locator('.room-number')).toHaveCSS('color', availableInk);
     await expect(occupied.getByRole('switch')).toHaveCount(0);
+    await expect(occupied.getByRole('combobox')).toHaveCount(0);
   }
   const opening = await decision.boundingBox();
   const rooms = await page.getByRole('region', { name: 'Room board' }).boundingBox();
   expect(opening && opening.y + opening.height).toBeLessThan(768);
   expect(rooms && rooms.y + rooms.height).toBeLessThan(768);
 
-  await decision.getByRole('button', { name: 'Find a plan' }).click();
+  await decision.getByRole('button', { name: 'Check assignments' }).click();
   await expect(decision.getByRole('heading', { name: 'Valid room plan' })).toBeVisible();
   await expect(decision.getByText('1 of 6 assignments keeps every guarantee.')).toBeVisible();
   await expect(decision.getByRole('list', { name: 'Proposed room assignments' }).locator('li')).toHaveCount(3);
@@ -74,7 +77,7 @@ test('room outage, guarantee edit, and verified reopening use the same baseline'
   await expect(drawer.locator('.promise-line blockquote')).toHaveText('We guarantee a room on the third floor.');
   await page.keyboard.press('Escape');
   await expect(drawer).toHaveCount(0);
-  await decision.getByRole('button', { name: 'Compare with original' }).click();
+  await decision.getByRole('button', { name: 'Preview on board' }).click();
   await expect(page.getByRole('article', { name: 'Room 302' }).getByText('Proposed Aya')).toBeVisible();
 
   await decision.getByRole('button', { name: /Chika’s bathtub preference is unmet/ }).click();
@@ -82,7 +85,7 @@ test('room outage, guarantee edit, and verified reopening use the same baseline'
   await drawer.getByRole('button', { name: 'Use guaranteed reply' }).click();
   await expect(drawer.locator('blockquote').last()).toHaveText('We guarantee a room with a bathtub.');
   await expect(drawer.getByText('Not analyzed')).toBeVisible();
-  await drawer.getByRole('button', { name: 'Find a plan' }).click();
+  await drawer.getByRole('button', { name: 'Check assignments' }).click();
   await expect(decision.getByRole('heading', { name: 'No valid plan' })).toBeVisible();
   await expect(decision.getByText('Only 2 rooms qualify for these 3 guests.')).toBeVisible();
   await expect(decision.getByText('Shortfall of 1', { exact: true })).toBeVisible();
@@ -110,7 +113,7 @@ test('room outage, guarantee edit, and verified reopening use the same baseline'
   const start = Date.now();
   const request = page.waitForRequest((request) => request.url().endsWith('/api/analyze') && request.method() === 'POST');
   await decision.getByRole('button', { name: 'Reopen 301', exact: true }).click();
-  expect((await request).postDataJSON().cache_only).toBe(true);
+  expect(Object.keys((await request).postDataJSON()).sort()).toEqual(['revision', 'scenario']);
   await expect(decision.getByRole('heading', { name: 'Valid room plan' })).toBeVisible();
   const reopenMs = Date.now() - start;
   await expect(decision.getByText('2 of 24 assignments keep every guarantee.')).toBeVisible();
@@ -127,13 +130,13 @@ test('room outage, guarantee edit, and verified reopening use the same baseline'
   await expect(page.getByRole('combobox', { name: 'Scenario' })).toHaveValue('01');
   expect(outside).toEqual([]);
   expect(errors).toEqual([]);
-  console.log('A → B → C browser sequence ' + (Date.now() - verifyStart) + ' ms · room-only update ' + reopenMs + ' ms');
+  console.log('A → B → C browser sequence ' + (Date.now() - verifyStart) + ' ms · reopening check ' + reopenMs + ' ms');
 });
 
 test('clarification, keyboard evidence, and two resets', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('combobox', { name: 'Scenario' }).selectOption('06');
-  const find = page.getByRole('button', { name: 'Find a plan' });
+  const find = page.getByRole('button', { name: 'Check assignments' });
   await find.focus();
   await page.keyboard.press('Enter');
   await expect(page.getByRole('heading', { name: 'Did the hotel confirm the bathtub or breakfast?' })).toBeVisible();
@@ -150,47 +153,45 @@ test('clarification, keyboard evidence, and two resets', async ({ page }) => {
   await page.keyboard.press('Enter');
   await reset.click();
   await expect(page.getByRole('combobox', { name: 'Scenario' })).toHaveValue('01');
-  await expect(page.getByRole('heading', { name: 'Can Aya take room 102?' })).toBeVisible();
+  await expect(page.getByRole('list', { name: 'Arrivals needing a room' })).toContainText('Room 301 out of service');
   await expect(page.getByText('Not analyzed', { exact: true })).toHaveCount(3);
 });
 
-test('uncached analysis is above the fold and available after editing in the drawer', async ({ page }) => {
-  await page.route('**/api/health', async (route) => {
-    const response = await route.fetch();
-    const body = await response.json();
-    body.nebius.configured = true;
-    await route.fulfill({ response, json: body });
-  });
+test('the room board accepts manual changes and applies the current plan in one click', async ({ page }) => {
+  const checks: unknown[] = [];
   await page.route('**/api/analyze', async (route) => {
-    const payload = route.request().postDataJSON();
-    const response = await route.fetch({ postData: { ...payload, mode: 'rehearsal' } });
-    await route.fulfill({ response });
+    checks.push(route.request().postDataJSON());
+    return route.continue();
   });
-  const nextAnalysis = () => page.waitForRequest((request) => request.url().endsWith('/api/analyze') && request.method() === 'POST');
   await page.goto('/');
 
-  const decision = page.getByRole('region', { name: 'Tonight’s decision' });
-  const uncached = decision.getByRole('button', { name: 'Run uncached' });
-  await expect(uncached).toBeVisible();
-  const bounds = await uncached.boundingBox();
+  const decision = page.getByRole('region', { name: 'Assignment check' });
+  const check = decision.getByRole('button', { name: 'Check assignments' });
+  const apply = decision.getByRole('button', { name: 'Apply plan' });
+  const assigned = (room: string) => page.getByRole('combobox', { name: 'Assigned guest for room ' + room });
+  await expect(check).toBeVisible();
+  const bounds = await check.boundingBox();
   expect(bounds && bounds.y + bounds.height).toBeLessThan(page.viewportSize()!.height);
-
-  const recovery = nextAnalysis();
-  await uncached.click();
-  expect((await recovery).postDataJSON()).toMatchObject({ mode: 'live', bypass_cache: true });
+  await expect(assigned('301').locator('option')).toHaveText(['Empty', 'Aya']);
+  await check.click();
+  await expect(apply).toBeVisible();
+  await assigned('302').selectOption('Aya');
+  await expect(assigned('301')).toHaveValue('');
+  await expect(assigned('302')).toHaveValue('Aya');
+  await expect(apply).toHaveCount(0);
+  await expect(decision.getByRole('list', { name: 'Arrivals needing a room' })).toContainText('BenNo room assigned');
+  await check.click();
   await expect(decision.getByRole('heading', { name: 'Valid room plan' })).toBeVisible();
-
-  await page.setViewportSize({ width: 360, height: 760 });
-  await page.getByRole('button', { name: 'View Chika’s messages' }).click();
-  const drawer = page.getByRole('dialog');
-  await expect(drawer).toBeVisible();
-  expect(await drawer.evaluate((element) => element.scrollWidth)).toBe(360);
-  await drawer.getByRole('button', { name: 'Use guaranteed reply' }).click();
-  const blocked = nextAnalysis();
-  await drawer.getByRole('button', { name: 'Run uncached' }).click();
-  expect((await blocked).postDataJSON()).toMatchObject({ mode: 'live', bypass_cache: true });
-  await expect(drawer).toHaveCount(0);
-  await expect(decision.getByRole('heading', { name: 'No valid plan' })).toBeVisible();
+  expect(checks[1]).toMatchObject({ scenario: { reservations: expect.arrayContaining([
+    expect.objectContaining({ guest: 'Ben', assigned_room: null }),
+  ]) } });
+  await apply.click();
+  await expect(decision.getByRole('heading', { name: 'Plan applied' })).toBeVisible();
+  await expect(assigned('302')).toHaveValue('Aya');
+  await expect(assigned('202')).toHaveValue('Ben');
+  await expect(assigned('102')).toHaveValue('Chika');
+  await expect(apply).toHaveCount(0);
+  expect(checks).toHaveLength(2);
 });
 
 test('reset and availability controls supersede a delayed response', async ({ page }) => {
@@ -210,9 +211,9 @@ test('reset and availability controls supersede a delayed response', async ({ pa
     signalFinished();
   });
   await page.goto('/');
-  await page.getByRole('button', { name: 'Find a plan' }).click();
+  await page.getByRole('button', { name: 'Check assignments' }).click();
   await arrived;
-  await expect(page.getByRole('button', { name: 'Analyzing…' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Checking…' })).toBeDisabled();
   const room = page.getByRole('switch', { name: 'Room 301 in service' });
   await room.click();
   await expect(room).toBeChecked();
@@ -220,7 +221,7 @@ test('reset and availability controls supersede a delayed response', async ({ pa
   release();
   await finished;
   await expect(room).not.toBeChecked();
-  await expect(page.getByRole('heading', { name: 'Can Aya take room 102?' })).toBeVisible();
+  await expect(page.getByRole('list', { name: 'Arrivals needing a room' })).toContainText('Room 301 out of service');
   await expect(page.getByRole('heading', { name: 'Valid room plan' })).toHaveCount(0);
   expect(requests).toBe(1);
 });
@@ -251,55 +252,53 @@ test('narrow layout and editable Japanese, with explicit recovery for unsampled 
   await page.getByRole('button', { name: 'チカ様のメッセージを表示' }).click();
   await expect(drawer.locator('blockquote').last()).toHaveJSProperty('textContent', edited);
   await drawer.getByRole('button', { name: '配室を確認' }).click();
-  await expect(page.getByRole('heading', { name: 'ライブ分析が必要です' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '分析を完了できませんでした' })).toBeVisible();
   await expect(page.getByRole('list', { name: 'Proposed room assignments' })).toHaveCount(0);
-  await page.getByRole('button', { name: 'サンプルに戻す' }).click();
+  await page.getByRole('button', { name: 'デモをリセット' }).click();
   await page.getByRole('combobox', { name: '表示言語' }).selectOption('en');
-  await expect(page.getByRole('heading', { name: 'Can Aya take room 102?' })).toBeVisible();
-  await page.getByRole('button', { name: 'Find a plan' }).click();
+  await expect(page.getByRole('list', { name: 'Arrivals needing a room' })).toContainText('Room 301 out of service');
+  await page.getByRole('button', { name: 'Check assignments' }).click();
   await expect(page.getByRole('heading', { name: 'Valid room plan' })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
 });
 
-test('live failure clears the plan and only resumes rehearsal on request', async ({ page }) => {
-  const modes: string[] = [];
+test('a live failure clears the previous plan and allows a fresh retry', async ({ page }) => {
+  let checks = 0;
   await page.route('**/api/analyze', async (route) => {
-    const payload = route.request().postDataJSON();
-    modes.push(payload.mode);
-    if (payload.mode === 'live') {
+    checks += 1;
+    if (checks === 2) {
       return route.fulfill({ status: 504, json: {
         code: 'inference_timeout', description: 'Nebius timed out reading these messages.',
-        retry: true, rehearsal: true,
+        retry: true,
       } });
     }
     return route.continue();
   });
   await page.goto('/');
-  const decision = page.getByRole('region', { name: 'Tonight’s decision' });
-  await decision.getByRole('button', { name: 'Find a plan' }).click();
+  const decision = page.getByRole('region', { name: 'Assignment check' });
+  await decision.getByRole('button', { name: 'Check assignments' }).click();
   await expect(decision.getByRole('heading', { name: 'Valid room plan' })).toBeVisible();
-  const mode = page.getByRole('combobox', { name: 'Extraction mode' });
-  await mode.selectOption('live');
+  await decision.getByRole('button', { name: 'Check assignments' }).click();
+  await expect(decision.getByRole('heading', { name: 'Couldn’t complete the analysis' })).toBeVisible();
   await expect(decision.getByRole('list', { name: 'Proposed room assignments' })).toHaveCount(0);
+  await expect(page.getByLabel('Message extraction status')).toContainText('Nebius check failed');
   await page.getByRole('button', { name: 'View graph' }).click();
   const graph = page.getByRole('dialog', { name: 'Room graph' });
-  await graph.getByRole('button', { name: 'Find a plan' }).click();
   await expect(graph.getByRole('alert')).toHaveText('Nebius timed out reading these messages.');
   await expect(graph.getByText('Local room graph')).toBeVisible();
   await graph.getByRole('button', { name: 'Back to desk' }).click();
   await expect(decision.getByRole('heading', { name: 'Couldn’t complete the analysis' })).toBeVisible();
   await expect(decision.getByRole('button', { name: 'Retry' })).toBeVisible();
-  expect(modes).toEqual(['rehearsal', 'live']);
-  await decision.getByRole('button', { name: 'Use rehearsal data' }).click();
-  await expect(mode).toHaveValue('rehearsal');
+  expect(checks).toBe(2);
+  await decision.getByRole('button', { name: 'Retry' }).click();
   await expect(decision.getByRole('heading', { name: 'Valid room plan' })).toBeVisible();
-  expect(modes).toEqual(['rehearsal', 'live', 'rehearsal']);
+  expect(checks).toBe(3);
 });
 
 test('only the language menu switches the desk, chat and graph language', async ({ page }) => {
   await page.goto('/');
-  const desk = page.getByRole('region', { name: 'Tonight’s decision' });
-  await desk.getByRole('button', { name: 'Find a plan' }).click();
+  const desk = page.getByRole('region', { name: 'Assignment check' });
+  await desk.getByRole('button', { name: 'Check assignments' }).click();
   await expect(desk.getByRole('heading', { name: 'Valid room plan' })).toBeVisible();
   await page.getByRole('combobox', { name: 'Language' }).selectOption('ja');
   await expect(page.locator('html')).toHaveAttribute('lang', 'ja');
@@ -347,7 +346,7 @@ test('the graph stays visible before analysis and with an older room-check respo
   const graph = page.getByRole('dialog', { name: 'Room graph' });
   await expect(graph.getByText('Local room graph')).toBeVisible();
   await expect(graph.getByRole('button', { name: 'Room 201 Occupied' })).toBeVisible();
-  await graph.getByRole('button', { name: 'Find a plan' }).click();
+  await graph.getByRole('button', { name: 'Check assignments' }).click();
   await expect(graph.getByRole('button', { name: 'Third floor Guaranteed' })).toBeVisible();
   await expect(graph.getByText('Local room graph')).toBeVisible();
   await graph.getByRole('button', { name: 'Aya', exact: true }).click();

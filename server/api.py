@@ -27,11 +27,9 @@ PROGRESS_ID = re.compile(r"^[0-9a-f-]{36}$")
 
 async def _analyze(app: FastAPI, data: AnalyzeRequest, token: str | None) -> dict:
     if token:
-        app.state.progress[token] = "reading" if not data.cache_only else "matching"
+        app.state.progress[token] = "reading"
     started = perf_counter()
-    extracted = await app.state.extractor.extract_all(
-        data.scenario.reservations, data.mode, bypass_cache=data.bypass_cache, cache_only=data.cache_only,
-    )
+    extracted = await app.state.extractor.extract_all(data.scenario.reservations)
     extraction_ms = round((perf_counter() - started) * 1000, 1)
     commitments = []
     questions = []
@@ -115,11 +113,11 @@ def _allows_origin(origin: str | None) -> bool:
         return False
 
 
-def create_app(settings: Settings | None = None) -> FastAPI:
+def create_app(settings: Settings | None = None, *, extractor_factory: type[Extractor] = Extractor) -> FastAPI:
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         current = settings or Settings.load()
-        app.state.extractor = Extractor(current)
+        app.state.extractor = extractor_factory(current)
         app.state.graph = Neo4jMatching(current)
         app.state.progress = {}
         app.state.active_count = 0

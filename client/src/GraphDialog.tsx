@@ -76,7 +76,7 @@ export function GraphDialog({ scenario, analysis, busy, problem, close, analyze,
             </>
           ) : (
             <button type="button" className="button button-primary" onClick={analyze} disabled={busy}>
-              {busy ? t('Checking room assignments…', '配室を照合中…') : t('Find a plan', '配室を確認')} <ArrowRight size={16} />
+              {busy ? t('Checking room assignments…', '配室を照合中…') : t('Check assignments', '配室を確認')} <ArrowRight size={16} />
             </button>
           )}
         </footer>

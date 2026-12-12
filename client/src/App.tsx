@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Building2, ChevronDown, Languages, LoaderCircle, Network, RotateCcw, Sparkles } from 'lucide-react';
+import { Building2, ChevronDown, Languages, LoaderCircle, Network, RotateCcw } from 'lucide-react';
 import { caseTitle } from './copy';
 import { Decision } from './Decision';
 import { EvidenceDrawer, Guests } from './Evidence';
@@ -7,35 +7,43 @@ import { GraphDialog } from './GraphDialog';
 import { LanguageContext, localized, useLanguage } from './language';
 import type { Language } from './language';
 import { RoomBoard } from './RoomBoard';
-import type { Mode } from './types';
 import { useDesk } from './useDesk';
 
-function useServices(desk: ReturnType<typeof useDesk>) {
+function ServiceIndicators({ desk }: { desk: ReturnType<typeof useDesk> }) {
   const { t } = useLanguage();
-  const { analysis, health, mode, problem } = desk;
+  const { analysis, health, problem, evidence, stage } = desk;
+  const sources = [...evidence.values()].map((item) => item.source);
+  const extractionFailed = problem && (problem.code.startsWith('nebius_') ||
+    ['inference_timeout', 'invalid_events', 'desk_unreachable'].includes(problem.code));
+  const extractionReady = health?.nebius.configured && health.nebius.status !== 'unavailable';
+  const extractionLabel = stage === 'reading' ? t('Reading messages…', '読み取り中…')
+    : extractionFailed ? t('Nebius check failed', 'Nebiusで分析できませんでした')
+      : sources.includes('sample') ? t('Test data', 'テストデータ')
+        : sources.includes('live') || health?.nebius.status === 'connected' ? t('Nebius live', 'Nebiusでライブ分析')
+          : extractionReady ? t('Nebius ready', 'Nebiusに接続できます')
+            : health?.nebius.status === 'unavailable' ? t('Nebius unavailable', 'Nebiusに接続できません')
+              : t('Nebius setup required', 'Nebiusの設定が必要');
   const matched = analysis?.sources.matching;
-  const matchLabel = matched === 'neo4j' ? t('Neo4j matching', 'Neo4jで照合済み')
-    : matched === 'local' ? t('Local matching', 'ローカルで照合済み')
+  const graphReady = health?.neo4j.status === 'connected';
+  const matchLabel = stage === 'matching' ? t('Matching rooms…', '照合中…')
+    : matched === 'neo4j' ? t('Neo4j matching', 'Neo4jで照合済み')
       : matched === 'skipped' ? t('Awaiting clarification', '回答待ち')
         : problem?.code === 'graph_parity_failed' ? t('Matching paused', '照合を保留中')
-          : health?.neo4j.status === 'connected' ? t('Neo4j ready', 'Neo4jに接続済み')
-            : t('Local matching', 'ローカルで照合');
-  const showGraphNotice = analysis?.matching_notice ||
-    (!matched && health?.neo4j.configured && health.neo4j.status !== 'connected' && !problem);
-  const graphStatus = showGraphNotice ? t('Neo4j unavailable', 'Neo4jに接続できません') : null;
-  const extraction = Object.values(analysis?.sources.extraction ?? {});
-  let extractionDetail = '';
-  if (mode === 'live') {
-    if (extraction.length > 0) {
-      const live = extraction.filter((source) => source === 'live').length;
-      const cached = extraction.filter((source) => source === 'cached_live').length;
-      extractionDetail = [live ? t(live + ' live', '新規 ' + live + '件') : '',
-        cached ? t(cached + ' cached', '再利用 ' + cached + '件') : ''].filter(Boolean).join(' · ');
-    } else if (!health?.nebius.configured) {
-      extractionDetail = t('Key and model required', 'APIキーとモデルが必要です');
-    }
-  }
-  return { matchLabel, graphStatus, extractionDetail, matched };
+          : !matched && graphReady ? t('Neo4j ready', 'Neo4jに接続済み') : t('Local matching', 'ローカル照合');
+  const matchLive = matched === 'neo4j' || (!matched && graphReady && !problem);
+  return (
+    <div className="service-indicators" aria-label={t('Analysis services', '分析サービス')}>
+      <div className="service" aria-label={t('Message extraction status', 'メッセージ分析の状態')}>
+        <span className="service-label">{t('Message extraction', 'メッセージ分析')}</span>
+        <span className="service-value"><i className={'dot ' + (extractionReady && !extractionFailed ? 'green' : 'amber')} />{extractionLabel}</span>
+      </div>
+      <div className="service" aria-label={t('Room matching status', '配室照合の状態')}
+        title={analysis?.matching_notice ? t('Neo4j unavailable', 'Neo4jに接続できません') : undefined}>
+        <span className="service-label">{t('Room matching', '配室照合')}</span>
+        <span className="service-value"><i className={'dot ' + (matchLive ? 'green' : 'amber')} />{matchLabel}</span>
+      </div>
+    </div>
+  );
 }
 
 export function App() {
@@ -56,12 +64,11 @@ export function App() {
 function Desk({ onLanguageChange }: { onLanguageChange: (language: Language) => void }) {
   const { language, t } = useLanguage();
   const desk = useDesk();
-  const { scenario, analysis, cases, mode, stage, evidence, health } = desk;
+  const { scenario, analysis, cases, stage, evidence } = desk;
   const [openGuest, setOpenGuest] = useState<string | null>(null);
   const [showGraph, setShowGraph] = useState(false);
   const [compare, setCompare] = useState(false);
   const [inspected, setInspected] = useState<string | null>(null);
-  const { matchLabel, graphStatus, extractionDetail, matched } = useServices(desk);
 
   function clearView() {
     setCompare(false);
@@ -75,11 +82,11 @@ function Desk({ onLanguageChange }: { onLanguageChange: (language: Language) => 
     desk.loadCase(id);
   }
 
-  function find(uncached = false) {
+  function find() {
     setOpenGuest(null);
     setShowGraph(false);
     clearView();
-    desk.analyze(uncached);
+    desk.analyze();
   }
 
   function toggleRoom(room: string) {
@@ -89,7 +96,6 @@ function Desk({ onLanguageChange }: { onLanguageChange: (language: Language) => 
 
   const conflict = analysis?.conflict?.guests ?? [];
   const guest = scenario?.reservations.find((item) => item.guest === openGuest);
-  const runUncached = mode === 'live' && health?.nebius.configured ? () => find(true) : undefined;
 
   return (
     <>
@@ -99,6 +105,7 @@ function Desk({ onLanguageChange }: { onLanguageChange: (language: Language) => 
             <img className="brand-mark" src="/assets/yakusoku-mark.svg" width={36} height={36} alt="" />
             <strong>{t('yakusoku', '約束')}</strong>
           </div>
+          {scenario && <ServiceIndicators desk={desk} />}
           <div className="topbar-controls">
             {scenario && (
               <>
@@ -138,43 +145,18 @@ function Desk({ onLanguageChange }: { onLanguageChange: (language: Language) => 
             <div className="property"><Building2 size={15} /> {t('Aoyama House · Tokyo', '青山ハウス · 東京')}</div>
             <h1>{t('Tonight’s room assignments', '今夜の配室')}</h1>
           </div>
-          {scenario && (
-            <div className="service-indicators" aria-label={t('Analysis services', '分析サービス')}>
-              <div className="service">
-                <span className="service-label"><Sparkles size={14} /> {t('Message extraction', 'メッセージ分析')}</span>
-                <label className="select-control service-select">
-                  <span className="sr-only">{t('Extraction mode', 'メッセージ分析モード')}</span>
-                  <select value={mode} onChange={(event) => {
-                    clearView();
-                    desk.changeMode(event.target.value as Mode);
-                  }}>
-                    <option value="rehearsal">{t('Rehearsal · sample messages', 'リハーサル · サンプル')}</option>
-                    <option value="live">{t('Live · Nebius Token Factory', 'ライブ · Nebius Token Factory')}</option>
-                  </select>
-                  <ChevronDown size={14} aria-hidden="true" />
-                </label>
-                {extractionDetail && <span className="service-note">{extractionDetail}</span>}
-              </div>
-              <div className="service" aria-label={t('Room matching status', '配室照合の状態')}>
-                <span className="service-label"><Network size={14} /> {t('Room matching', '配室照合')}</span>
-                <span className="service-value"><i className={'dot ' + (matched === 'skipped' || graphStatus ? 'amber' : 'green')} />{matchLabel}</span>
-                {graphStatus && <span className="service-note">{graphStatus}</span>}
-              </div>
-            </div>
-          )}
         </div>
 
         {scenario ? (
           <div className="desk-grid">
             <RoomBoard scenario={scenario} decision={analysis} compare={compare} inspectedRoom={inspected}
-              toggleRoom={toggleRoom} inspectRoom={setInspected} />
-            <Decision scenario={scenario} result={analysis} problem={desk.problem} stage={stage}
+              toggleRoom={toggleRoom} inspectRoom={setInspected}
+              assignGuest={(room, guest) => { clearView(); desk.assignGuest(room, guest); }} />
+            <Decision scenario={scenario} result={analysis} appliedChanges={desk.appliedChanges} problem={desk.problem} stage={stage}
               compare={compare} toggleCompare={() => setCompare((value) => !value)}
               inspectedRoom={inspected} inspectRoom={setInspected}
-              find={() => find()} runUncached={runUncached} retry={() => { clearView(); desk.retry(); }}
-              rehearse={() => { clearView(); desk.switchAndAnalyze('rehearsal'); }}
-              tryLive={() => { clearView(); desk.switchAndAnalyze('live'); }}
-              restore={() => pick(scenario.case_id)} open={setOpenGuest} reopen={toggleRoom} />
+              find={find} apply={() => { clearView(); desk.applyPlan(); }}
+              open={setOpenGuest} reopen={toggleRoom} />
             <Guests guests={scenario.reservations} evidence={evidence} conflict={conflict} open={setOpenGuest} />
           </div>
         ) : (
@@ -194,7 +176,7 @@ function Desk({ onLanguageChange }: { onLanguageChange: (language: Language) => 
           questions={analysis?.questions.filter((item) => item.guest === guest.guest) ?? []}
           conflict={conflict} open={setOpenGuest} close={() => setOpenGuest(null)} busy={Boolean(stage)}
           edit={(name, index, text) => { clearView(); desk.editMessage(name, index, text); }}
-          analyze={() => find()} runUncached={runUncached} />
+          analyze={find} />
       )}
     </>
   );

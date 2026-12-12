@@ -23,7 +23,9 @@ export function deskGraph(scenario: Scenario, commitments: Commitment[]): GraphS
     const guest = reservation.guest;
     const id = 'guest:' + guest;
     nodes.push({ id, kind: 'guest', guest });
-    edges.push({ from: id, to: 'room:' + reservation.assigned_room, kind: 'TENTATIVELY_IN' });
+    if (reservation.assigned_room !== null) {
+      edges.push({ from: id, to: 'room:' + reservation.assigned_room, kind: 'TENTATIVELY_IN' });
+    }
     for (let index = 1; index <= reservation.messages.length; index++) {
       const message = 'message:' + guest + ':' + index;
       nodes.push({ id: message, kind: 'message', guest, index });

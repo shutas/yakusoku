@@ -18,8 +18,8 @@ export default defineConfig({
     reducedMotion: 'reduce',
   },
   webServer: external ? undefined : {
-    name: 'Rehearsal desk',
-    command: 'uv run --locked python scripts/dev.py --port ' + testPort,
+    name: 'Fixture desk',
+    command: 'uv run --locked python scripts/dev.py --app tests.browser_app:app --port ' + testPort,
     cwd: root,
     env: { YAKUSOKU_OFFLINE: '1' },
     url: baseURL + '/api/scenarios',

@@ -2,7 +2,7 @@
 
 ## Before the clock
 
-Start the live desk with `make dev` and open [Yakusoku](http://127.0.0.1:8023). Select **01 · Room outage** and choose **Reset demo**. Confirm that 301 is out of service, 102 is empty, and 101 and 201 are occupied. Check **Live · Nebius Token Factory** and **Neo4j ready**. Keep the room board and decision panel in view.
+Start the live desk with `make dev` and open [Yakusoku](http://127.0.0.1:8023). Select **01 · Room outage** and choose **Reset demo**. Confirm that 301 is out of service, 102 is empty, and 101 and 201 are occupied. Check **Nebius ready** and **Neo4j ready** in the menu bar. Keep the room board and assignment check in view.
 
 ## Run of show
 
@@ -14,7 +14,7 @@ Point first to **301** and then to the **Empty** label on **102**.
 
 ### 0:17 · Find the one valid move sequence
 
-In **Tonight’s decision**, choose **Run uncached**. Let the analysis run while you name both sponsors.
+In **Assignment check**, choose **Check assignments**. Let the analysis run while you name both sponsors.
 
 > I’ll check the original booking correspondence. Nebius reads the Japanese and English messages and identifies the hotel’s promises. Neo4j finds which available rooms can keep them.
 
@@ -40,7 +40,7 @@ Leave a short pause for the judge to click **Use guaranteed reply**. If they lea
 
 > The hotel now guarantees Chika a bathtub. The room inventory is exactly the same. I’ll check those same rooms again.
 
-Choose **Run uncached** in the drawer. The desk closes the drawer and returns to the decision.
+Choose **Check assignments** in the drawer. The desk closes the drawer and returns to the result.
 
 ### 1:32 · Explain the shortfall
 
@@ -52,9 +52,7 @@ Point to **Shortfall of 1**, the qualifying rooms, and **Guests to apologize to*
 
 > Maintenance has cleared room 301. I’ll switch it back on.
 
-Turn on **Room 301 in service** on the room board. The plan updates automatically.
-
-> The desk already has the message evidence, so this time it only checks the rooms.
+Turn on **Room 301 in service** on the room board. This starts a fresh live check.
 
 Point to **2 of 24**, **3 guarantees kept**, and **0 room changes**.
 
@@ -62,11 +60,11 @@ Point to **2 of 24**, **3 guarantees kept**, and **0 room changes**.
 
 ### 2:09 · Close
 
-> Yakusoku gives the front desk a room plan they can explain, with the original message behind each promise. When the rooms can’t cover those promises, it shows exactly where the shortage is. This is a preview for tonight’s arrivals.
+> Yakusoku shows which promises the desk can keep and which guests need an apology. Staff can edit assignments in the room dropdowns or use Apply plan to update the whole board in one click.
 
-Aim to finish around **2:24** and leave the reopened plan on screen for questions. The timed rehearsal included an eight-second pause for the judge to choose Chika’s reply. For a graph follow-up, choose **View graph** and select Aya or a room to see its Neo4j connections. For a clarification follow-up, choose **06 · Ambiguous reply**. [Rehearsal timings](RESULTS.md#timed-live-judging-rehearsal)
+Aim to finish around **2:24** and leave the reopened plan on screen for questions. For an apply-plan follow-up, select **Reset demo**, run **Check assignments**, then choose **Apply plan** and point to the three updated room dropdowns. For a graph follow-up, choose **View graph** and select Aya or a room. For a clarification follow-up, choose **06 · Ambiguous reply**. [Rehearsal timings](RESULTS.md#timed-live-judging-rehearsal)
 
-If venue connectivity drops, use the backup screens or start `YAKUSOKU_ENV_FILE=.env.graph make dev` after `make graph`. That setup uses **Rehearsal · sample messages** with local Neo4j.
+If venue connectivity drops, use the backup screens.
 
 ## Backup screens
 

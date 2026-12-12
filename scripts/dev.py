@@ -16,7 +16,8 @@ ROOT = Path(__file__).resolve().parent.parent
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--port", type=int, required=True)
-    port = parser.parse_args().port
+    parser.add_argument("--app", default="server.api:app")
+    options = parser.parse_args()
 
     stopping = False
 
@@ -36,7 +37,7 @@ def main() -> int:
         client_env["YAKUSOKU_API_SOCKET"] = str(api_socket)
         try:
             api = subprocess.Popen(
-                [sys.executable, "-m", "uvicorn", "server.api:app", "--uds", str(api_socket),
+                [sys.executable, "-m", "uvicorn", options.app, "--uds", str(api_socket),
                  "--no-access-log", "--no-proxy-headers"],
                 cwd=ROOT, start_new_session=True,
             )
@@ -49,7 +50,7 @@ def main() -> int:
                 return api.returncode or 1
 
             servers.append(subprocess.Popen(
-                ["npm", "run", "dev", "--", "--port", str(port)],
+                ["npm", "run", "dev", "--", "--port", str(options.port)],
                 cwd=ROOT / "client", env=client_env, start_new_session=True,
             ))
             while not stopping and all(server.poll() is None for server in servers):

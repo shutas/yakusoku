@@ -40,8 +40,7 @@ export function questionText(question: Question, language: Language) {
 const japaneseErrors: Record<string, string> = {
   desk_unreachable: '配室サービスに接続できません。サービスの起動を確認してから、もう一度お試しください。',
   desk_busy: '配室サービスが混み合っています。少し待ってから、もう一度お試しください。',
-  analysis_expired: '以前の分析結果の有効期限が切れました。「配室を確認」で最新の結果を取得してください。',
-  unknown_sample: '編集後のメッセージにはデモ用の分析結果がありません。ライブ分析を選ぶか、元のメッセージに戻してください。',
+  unknown_sample: '編集後のメッセージにはテスト用の分析結果がありません。',
   inference_timeout: 'メッセージの読み取りに時間がかかっています。もう一度お試しください。',
   invalid_events: 'メッセージと分析結果を照合できませんでした。もう一度お試しください。',
   invalid_input: '入力内容を確認してから、もう一度お試しください。',

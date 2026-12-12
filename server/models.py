@@ -5,7 +5,6 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationInfo, field_validat
 Feature = Literal["floor_3", "floor_9", "bathtub"]
 FLOOR_FEATURES: dict[int, Feature] = {3: "floor_3", 9: "floor_9"}
 Bath = Literal["bathtub", "shower_only"]
-Mode = Literal["live", "rehearsal"]
 Kind = Literal["request", "conditional", "guarantee", "release", "ack_release", "unclear"]
 State = Literal["requested", "guaranteed", "released", "unclear"]
 RoomNumber = Annotated[str, Field(min_length=1, max_length=24)]
@@ -34,7 +33,7 @@ class Message(StrictModel):
 
 class Reservation(StrictModel):
     guest: Annotated[str, Field(min_length=1, max_length=80)]
-    assigned_room: RoomNumber
+    assigned_room: RoomNumber | None
     messages: Annotated[list[Message], Field(min_length=1, max_length=12)]
 
     @field_validator("guest")
@@ -72,12 +71,12 @@ class Scenario(StrictModel):
     def validate_reservations(cls, guests: list[Reservation], info: ValidationInfo) -> list[Reservation]:
         if len({guest.guest for guest in guests}) != len(guests):
             raise ValueError("Guest names must be unique.")
-        assigned = {guest.assigned_room for guest in guests}
-        if len(assigned) != len(guests):
+        assigned = [guest.assigned_room for guest in guests if guest.assigned_room is not None]
+        if len(set(assigned)) != len(assigned):
             raise ValueError("Each tentative booking must have a different room.")
         if "rooms" in info.data:
             rooms = {room.number: room for room in info.data["rooms"]}
-            if not assigned <= rooms.keys():
+            if not set(assigned) <= rooms.keys():
                 raise ValueError("Every tentative booking must use a listed room.")
             if any(rooms[number].occupied for number in assigned):
                 raise ValueError("An occupied room cannot hold a tentative booking.")
@@ -87,16 +86,6 @@ class Scenario(StrictModel):
 class AnalyzeRequest(StrictModel):
     revision: Annotated[int, Field(ge=0, le=2**53 - 1)]
     scenario: Scenario
-    mode: Mode
-    bypass_cache: bool = False
-    cache_only: bool = False
-
-    @field_validator("cache_only")
-    @classmethod
-    def validate_cache_flags(cls, cache_only: bool, info: ValidationInfo) -> bool:
-        if cache_only and info.data.get("bypass_cache"):
-            raise ValueError("Choose either cache-only or uncached analysis.")
-        return cache_only
 
 
 class Event(StrictModel):

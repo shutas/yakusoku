@@ -9,6 +9,7 @@ from server.api import _analyze, create_app
 from server.fixtures import SCENARIOS
 from server.models import AnalyzeRequest
 from server.settings import Settings
+from tests.browser_app import FixtureExtractor
 from tests.expectations import EXPECTED, decision_signature
 
 
@@ -27,14 +28,18 @@ def test_live_neo4j_parity_evidence_reopen_and_rollback(monkeypatch):
             return run
 
         monkeypatch.setattr(graph, "uuid4", track_run)
-        app = create_app(settings)
+        app = create_app(settings, extractor_factory=FixtureExtractor)
         async with app.router.lifespan_context(app):
             status = await app.state.graph.check()
             assert status["status"] == "connected", "Could not connect to the configured Neo4j database."
             for revision, case_id in enumerate([*EXPECTED, "01"], start=1):
                 scenario = SCENARIOS[case_id]
+                if revision > len(EXPECTED):
+                    scenario = scenario.model_copy(deep=True)
+                    for arrival in scenario.reservations[:2]:
+                        arrival.assigned_room = None
                 started = perf_counter()
-                result = await _analyze(app, AnalyzeRequest(revision=revision, scenario=scenario, mode="rehearsal"), None)
+                result = await _analyze(app, AnalyzeRequest(revision=revision, scenario=scenario), None)
                 print(
                     f"Case {case_id} · {result['sources']['matching']} · {result['status']} · "
                     f"{(perf_counter() - started) * 1000:.0f} ms"
@@ -56,7 +61,7 @@ def test_live_neo4j_parity_evidence_reopen_and_rollback(monkeypatch):
                 assert {
                     (nodes[edge["from"]]["guest"], nodes[edge["to"]]["room"])
                     for edge in snapshot["edges"] if edge["kind"] == "TENTATIVELY_IN"
-                } == {(guest.guest, guest.assigned_room) for guest in scenario.reservations}
+                } == {(guest.guest, guest.assigned_room) for guest in scenario.reservations if guest.assigned_room is not None}
                 assert {
                     (nodes[edge["from"]]["guest"], nodes[edge["from"]]["feature"], nodes[edge["to"]]["index"])
                     for edge in snapshot["edges"] if edge["kind"] == "SUPPORTED_BY"

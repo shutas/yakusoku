@@ -1,6 +1,6 @@
 # Yakusoku 約束
 
-**An empty room can still break a promise.** Yakusoku helps a hotel receptionist recover from a room outage before check-in. It links each promise to the original Japanese or English booking message and previews the fewest moves that keep every guarantee.
+**An empty room can still break a promise.** Yakusoku helps hotel staff check room assignments against the promises they made before check-in. It links each promise to the original Japanese or English booking message and recommends the fewest moves that keep every guarantee.
 
 [Three-minute demo](demo/DEMO.md) · [Verification report](demo/RESULTS.md) · [Backup screenshots](demo/DEMO.md#backup-screens)
 
@@ -13,35 +13,37 @@ make setup
 make dev
 ```
 
-Open the [front desk](http://127.0.0.1:8023). Start with scenario 01 and choose **Find a plan**. Inspect Chika’s message, select **Use guaranteed reply**, and run again. Turn room 301 back on to test the new guarantee against the same tentative assignments.
+Open the [front desk](http://127.0.0.1:8023). Start with scenario 01 and choose **Check assignments**. Inspect Chika’s message, select **Use guaranteed reply**, and check again. Turn room 301 back on to recheck against the same starting assignments.
+
+On the room board, choose an arrival from the room’s dropdown to move that booking. If another arrival loses their assignment, the check panel lists them under **Arrivals needing a room**. Use **Apply plan** to update the board from a viable result. Board assignments are held in the active desk session.
 
 Use the language menu in the top bar to switch the desk and booking chat between English and Japanese. The supplied threads include translations in both directions.
 
-Both `make dev` and `make serve` use the same loopback address and port. For the built desk, run `make build` and then `make serve`. Stop the running desk before switching modes. After installation, `YAKUSOKU_OFFLINE=1 make dev` forces rehearsal extraction and local room matching with no external connections.
+Both `make dev` and `make serve` use the same loopback address and port. For the built desk, run `make build` and then `make serve`. Stop the running desk before switching launch commands.
 
 ### Sponsor setup
 
 Copy `.env.example` to `.env` for sponsor configuration. Store credentials in that ignored server file or the server process environment.
 
-- **Neo4j** uses `NEO4J_URI`, `NEO4J_USER`, `NEO4J_PASSWORD`, and `NEO4J_DATABASE`. Use a dedicated development database and a TLS URI such as `neo4j+s://…` for Aura. Run `uv run --locked python -m server.check_graph` to check the selected database. For local Community Edition with Docker Compose installed for Docker or Podman, run `make graph`, then `YAKUSOKU_ENV_FILE=.env.graph make dev`. The local command creates its own ignored credentials. [Neo4j Python connection guide](https://neo4j.com/docs/python-manual/current/connect/)
-- **Nebius Token Factory** uses `NEBIUS_API_KEY` and `NEBIUS_MODEL`. The example selects Qwen3.8-27B, the model used for the bilingual evaluation. You can select another JSON-capable model in your Token Factory project. The adapter uses the official HTTPS endpoint by default. With both variables set, the desk defaults to live extraction. **Run uncached** skips the message cache. [Token Factory quickstart](https://docs.tokenfactory.nebius.com/quickstart.md), [structured output guide](https://docs.tokenfactory.nebius.com/ai-models-inference/json.md), [model catalog](https://nebius.com/token-factory/models)
+- **Neo4j** uses `NEO4J_URI`, `NEO4J_USER`, `NEO4J_PASSWORD`, and `NEO4J_DATABASE`. Use a dedicated development database and a TLS URI such as `neo4j+s://…` for Aura. Run `uv run --locked python -m server.check_graph` to check the selected database. For local Community Edition, run `make graph` with Docker Compose, then use the `NEO4J_*` values from the ignored `.env.graph` alongside the Nebius settings in `.env`. [Neo4j Python connection guide](https://neo4j.com/docs/python-manual/current/connect/)
+- **Nebius Token Factory** requires `NEBIUS_API_KEY` and `NEBIUS_MODEL`. The example selects Qwen3.8-27B, the model used for the bilingual evaluation. You can select another JSON-capable model in your Token Factory project. The adapter uses the official HTTPS endpoint by default. Each assignment check makes fresh Token Factory calls. [Token Factory quickstart](https://docs.tokenfactory.nebius.com/quickstart.md), [structured output guide](https://docs.tokenfactory.nebius.com/ai-models-inference/json.md), [model catalog](https://nebius.com/token-factory/models)
 
-Extraction and matching have independent status indicators. A failed graph connection switches to the labeled local matcher. A graph parity error withholds the preview. If live extraction fails, the operator can retry or explicitly select rehearsal. Changing room availability only reads the cached interpretation. The cache expires after 20 minutes.
+Extraction and matching have separate status indicators in the menu bar. A failed graph connection switches to the labeled local matcher. A graph parity error withholds the plan. If Nebius fails, the desk shows the error and the operator can retry the live check.
 
 ## How a decision is made
 
 ```mermaid
 flowchart LR
-    Desk["Desk: messages + room board"] --> Extraction["Nebius or exact sample labels"]
+    Desk["Desk: messages + room board"] --> Extraction["Live Nebius extraction"]
     Extraction --> Evidence["Validated events and original message indexes"]
     Evidence --> Check{"Any unresolved promise?"}
     Check -->|Yes| Review["Ask for clarification"]
     Check -->|No| Eligible["Neo4j eligibility checked against local rules"]
     Eligible --> Solver["Enumerate distinct assignments"]
-    Solver --> Preview["Preview the allocation or explain the shortfall"]
+    Solver --> Preview["Review and apply a valid plan or inspect the shortfall"]
 ```
 
-The reducer distinguishes requests, conditions, guarantees, release requests, acknowledgements, and ambiguity. The solver ranks valid assignments by fewest changes, then fewest missed preferences, then room numbers in guest-name order. If none work, it shows the room shortfall and who needs an apology under a fallback. The fallback accommodates as many arrivals as possible and keeps the most guarantees. It breaks ties by fewer affected guests, fewer changes, and room order. A rehearsal result comes from human-labeled messages matched by exact thread content.
+The reducer distinguishes requests, conditions, guarantees, release requests, acknowledgements, and ambiguity. The solver ranks valid assignments by fewest changes, then fewest missed preferences, then room numbers in guest-name order. If none work, it shows the room shortfall and who needs an apology under a fallback. The fallback accommodates as many arrivals as possible and keeps the most guarantees. It breaks ties by fewer affected guests, fewer changes, and room order.
 
 Neo4j relates guests, tentative rooms, requirements, room features, and evidence indexes for a single run. A Cypher query returns eligible rooms, supporting message indexes, and a snapshot of the run’s nodes and relationships. The server checks eligibility against local rules and rolls back the graph transaction after materializing the result. Choose **View graph** to explore the current room board and open a guest’s chat. A Neo4j-backed room check updates the graph with a recorded snapshot. Checks without a snapshot keep the labeled local graph available.
 
@@ -53,11 +55,11 @@ Keio describes hotel staff reading free-text booking requests, including high-fl
 
 | Command | Checks |
 | --- | --- |
-| `make test` | Deterministic Python and Chromium checks using rehearsal and test doubles. |
+| `make test` | Deterministic Python and Chromium checks using a test-only extraction adapter and provider mocks. |
 | `make test-graph` | Eligibility, evidence, feasible assignments and transaction rollback against the configured development database. |
 | `make test-live` | Explicit, billable uncached Token Factory evaluation across eight scenarios. Prints model and prompt versions, thread labels, evidence checks and latency. |
 | `make build` | TypeScript checks and local production bundle. |
 
 ## Scope
 
-The demo covers one fictional property, one night, three arrivals, and six rooms across three floors. Rooms 101 and 201 have checked-in guests and stay out of the room pool. The scenario reasons about a third-floor room and a bathtub. If an edit has no supplied translation, choose the message’s language in the menu bar to read it. An edited message requires live extraction unless it exactly matches a rehearsal sample. Plans are previews for fictional bookings.
+The demo covers one fictional property, one night, three arrivals, and six rooms across three floors. Rooms 101 and 201 have checked-in guests and stay out of the room pool. The scenario reasons about a third-floor room and a bathtub. If an edit has no supplied translation, choose the message’s language in the menu bar to read it.

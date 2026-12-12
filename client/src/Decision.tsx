@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ArrowRight, Check, CircleHelp, ClipboardCheck, DoorOpen, FlaskConical, GitCompareArrows, LoaderCircle, MessageSquareText, ShieldAlert, Sparkles, TriangleAlert } from 'lucide-react';
+import { ArrowRight, Check, CircleHelp, ClipboardCheck, DoorOpen, GitCompareArrows, LoaderCircle, MessageSquareText, ShieldAlert, TriangleAlert } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { count, featureLabel, ordered } from './copy';
 import { localized, problemText, questionText, useLanguage } from './language';
@@ -10,6 +10,7 @@ import type { Analysis, Exclusion, Feature, Problem, Scenario, Stage } from './t
 interface Props {
   scenario: Scenario;
   result: Analysis | null;
+  appliedChanges: number | null;
   problem: Problem | null;
   stage: Stage | null;
   compare: boolean;
@@ -17,11 +18,7 @@ interface Props {
   inspectRoom: (room: string) => void;
   toggleCompare: () => void;
   find: () => void;
-  runUncached?: () => void;
-  retry: () => void;
-  rehearse: () => void;
-  tryLive: () => void;
-  restore: () => void;
+  apply: () => void;
   open: (guest: string) => void;
   reopen: (room: string) => void;
 }
@@ -40,32 +37,30 @@ function Verdict({ tone, icon, label, title, children }: {
 function Ready({ scenario, open }: Pick<Props, 'scenario' | 'open'>) {
   const { t, name } = useLanguage();
   const occupants = new Set(scenario.reservations.map((item) => item.assigned_room));
-  const closed = new Set(scenario.rooms.filter((room) => !room.available).map((room) => room.number));
-  const displaced = scenario.reservations.filter((item) => closed.has(item.assigned_room));
-  const availableEmpty = scenario.rooms.filter((room) => isAssignable(room) && !occupants.has(room.number));
-  const guest = displaced[0];
-  const empty = availableEmpty[0];
-  const guestName = guest ? name(guest.guest) : '';
-  const title = guest && empty ? t('Can ' + guestName + ' take room ' + empty.number + '?', guestName + '様を' + empty.number + '号室にご案内できますか？') :
-    guest ? t('Where can ' + guestName + ' stay tonight?', guestName + '様をどの部屋にご案内できますか？') :
-      t('Can the current assignments stand?', '現在の仮配室をそのまま使えますか？');
+  const available = new Set(scenario.rooms.filter(isAssignable).map((room) => room.number));
+  const needsRoom = ordered(scenario.reservations.filter(({ assigned_room }) => assigned_room === null || !available.has(assigned_room)));
+  const empty = [...available].filter((room) => !occupants.has(room)).length;
 
   return (
     <>
-      <Verdict tone="ready" icon={<CircleHelp size={23} />} label={guest
-        ? t('Room ' + guest.assigned_room + ' is out of service', guest.assigned_room + '号室は使用停止中')
-        : t('Ready to check', '配室確認の準備完了')} title={title}>
-        <p>{t('Check the booking messages before moving an arrival.', '客室を変更する前に、予約時のやり取りを確認しましょう。')}</p>
-      </Verdict>
       <div className="ready-stats">
-        <div><strong>{displaced.length}</strong><span>{t(displaced.length === 1 ? 'Displaced guest' : 'Displaced guests', '客室変更が必要な宿泊者')}</span></div>
-        <div><strong>{availableEmpty.length}</strong><span>{t(availableEmpty.length === 1 ? 'Empty room in service' : 'Empty rooms in service', '利用できる空室')}</span></div>
+        <div><strong>{needsRoom.length}</strong><span>{t(needsRoom.length === 1 ? 'Arrival needing a room' : 'Arrivals needing a room', '配室が必要な宿泊者')}</span></div>
+        <div><strong>{empty}</strong><span>{t(empty === 1 ? 'Empty room in service' : 'Empty rooms in service', '利用できる空室')}</span></div>
       </div>
-      {guest && (
-        <button type="button" className="text-button ready-thread" onClick={() => open(guest.guest)}>
-          <MessageSquareText size={16} /> {t('Read ' + guestName + '’s messages', guestName + '様のメッセージを読む')} <ArrowRight size={15} />
-        </button>
+      {needsRoom.length > 0 && (
+        <ul className="arrivals-needing-rooms" aria-label={t('Arrivals needing a room', '配室が必要な宿泊者')}>
+          {needsRoom.map(({ guest, assigned_room }) => (
+            <li key={guest}>
+              <button type="button" onClick={() => open(guest)}>
+                <span><strong>{name(guest)}</strong><small>{assigned_room === null ? t('No room assigned', '未配室')
+                  : t('Room ' + assigned_room + ' out of service', assigned_room + '号室は使用停止中')}</small></span>
+                <MessageSquareText size={16} />
+              </button>
+            </li>
+          ))}
+        </ul>
       )}
+      <p className="ready-note">{t('Check the booking messages against the current room board.', '予約メッセージを現在の客室一覧と照合します。')}</p>
     </>
   );
 }
@@ -78,8 +73,8 @@ function statistics(result: Analysis, language: Language): string {
 const featureNeed: Record<Feature, string> = { floor_3: 'the third floor', floor_9: 'the ninth floor', bathtub: 'a bathtub' };
 const guaranteeLabel: Record<Feature, string> = { floor_3: 'third-floor', floor_9: 'ninth-floor', bathtub: 'bathtub' };
 
-function Feasible({ result, scenario, compare, toggleCompare, open }: {
-  result: Analysis; scenario: Scenario; compare: boolean; toggleCompare: () => void; open: (guest: string) => void;
+function Feasible({ result, scenario, compare, toggleCompare, apply, open }: {
+  result: Analysis; scenario: Scenario; compare: boolean; toggleCompare: () => void; apply: () => void; open: (guest: string) => void;
 }) {
   const { t, name, list, language } = useLanguage();
   const plan = result.plan!;
@@ -103,7 +98,7 @@ function Feasible({ result, scenario, compare, toggleCompare, open }: {
         {ordered(scenario.reservations).map(({ guest, assigned_room }) => {
           const destination = plan[guest];
           const moved = assigned_room !== destination;
-          const releaseTo = proposedByRoom.get(assigned_room);
+          const releaseTo = assigned_room === null ? undefined : proposedByRoom.get(assigned_room);
           const promises = result.commitments.filter((item) => item.guest === guest && item.state === 'guaranteed');
           const reason = !moved ? t('Keeps the tentative booking', '仮配室のまま') : promises.length
             ? t('Keeps the ' + list(promises.map((item) => guaranteeLabel[item.feature])) + (promises.length === 1 ? ' guarantee' : ' guarantees'),
@@ -115,8 +110,9 @@ function Feasible({ result, scenario, compare, toggleCompare, open }: {
               <button className="plan-guest" type="button" onClick={() => open(guest)}>
                 <strong>{name(guest)}</strong><span>{reason}</span>
               </button>
-              <span className="room-route" aria-label={t('Room ' + assigned_room + ' to ' + destination, assigned_room + '号室から' + destination + '号室へ')}>
-                <span>{assigned_room}</span><ArrowRight size={14} /><strong>{destination}</strong>
+              <span className="room-route" aria-label={assigned_room === null ? t('Assign room ' + destination, destination + '号室に配室')
+                : t('Room ' + assigned_room + ' to ' + destination, assigned_room + '号室から' + destination + '号室へ')}>
+                <span>{assigned_room ?? t('Unassigned', '未配室')}</span><ArrowRight size={14} /><strong>{destination}</strong>
               </span>
             </li>
           );
@@ -128,9 +124,14 @@ function Feasible({ result, scenario, compare, toggleCompare, open }: {
             name(guest) + '様の「' + featureLabel[feature][1] + '」の希望を満たせません。')}</span><ArrowRight size={15} />
         </button>
       ))}
-      <button type="button" className="text-button compare-button" aria-pressed={compare} onClick={toggleCompare}>
-        <GitCompareArrows size={17} /> {t('Compare with original', '仮配室と比較')}
-      </button>
+      <div className="plan-actions">
+        <button type="button" className="text-button compare-button" aria-pressed={compare} onClick={toggleCompare}>
+          <GitCompareArrows size={17} /> {t('Preview on board', '客室一覧で確認')}
+        </button>
+        <button type="button" className="button button-primary" onClick={apply}>
+          <Check size={17} /> {t('Apply plan', '配室案を適用')}
+        </button>
+      </div>
     </>
   );
 }
@@ -274,37 +275,35 @@ function Review({ result, open }: { result: Analysis; open: (guest: string) => v
 
 export function Decision(props: Props) {
   const { t, language, list, name } = useLanguage();
-  const { scenario, result, problem, stage, find, runUncached, open } = props;
+  const { scenario, result, appliedChanges, problem, stage, find, open } = props;
   const affected = result?.affected_guests?.map(({ guest }) => name(guest)) ?? [];
   const affectedAnnouncement = affected.length > 0
     ? t(' The fallback calls for an apology to ' + list(affected) + '.', '代替案では' + list(affected.map((guest) => guest + '様')) + 'へのお詫びが必要です。')
     : '';
   const progress = stage === 'reading' ? t('Reading guest messages', '宿泊者のメッセージを分析中') : t('Checking room assignments', '配室を照合中');
-  const announcement = stage ? progress : problem ? problemText(problem, language) : result?.status === 'feasible'
+  const appliedMessage = appliedChanges === null ? '' : t(
+    appliedChanges ? count(appliedChanges, 'room assignment') + ' updated.' : 'The room board already matched this plan.',
+    appliedChanges ? appliedChanges + '件の配室を更新しました。' : '客室一覧はこの配室案と一致しています。',
+  );
+  const announcement = stage ? progress : problem ? problemText(problem, language) : appliedChanges !== null
+    ? t('Plan applied. ', '配室案を適用しました。') + appliedMessage : result?.status === 'feasible'
     ? t('Valid room plan. ' + statistics(result, language) + '. ' + count(result.changes!, 'room change') + '.',
       '配室案が見つかりました。変更は' + result.changes + '件です。')
     : result?.status === 'blocked' ? t('No valid plan. Shortfall of ' + result.conflict?.shortfall + '.', result.conflict?.shortfall + '室不足しています。') + affectedAnnouncement
       : result?.status === 'review' ? result.questions.map((item) => questionText(item, language)).join(' ')
-        : t('Ready to find a plan.', '配室確認の準備ができました。');
+        : t('Ready to check assignments.', '配室確認の準備ができました。');
 
   return (
     <section className="panel decision" aria-labelledby="decision-heading">
       <header className="panel-header">
         <div className="panel-heading">
           <span className="panel-icon"><ClipboardCheck size={20} /></span>
-          <h2 id="decision-heading">{t('Tonight’s decision', '配室の提案')}</h2>
+          <h2 id="decision-heading">{t('Assignment check', '配室の確認')}</h2>
         </div>
-        <div className="analysis-actions">
-          {runUncached && (
-            <button type="button" className="button button-quiet uncached-button" onClick={runUncached} disabled={Boolean(stage)}>
-              <FlaskConical size={15} /> {t('Run uncached', '最初から分析')}
-            </button>
-          )}
-          <button type="button" className="button button-primary find-button" onClick={find} disabled={Boolean(stage)}>
-            {stage ? <LoaderCircle size={16} className="spin" /> : <Sparkles size={16} />}
-            {stage ? t('Analyzing…', '分析中…') : t('Find a plan', '配室を確認')}
-          </button>
-        </div>
+        <button type="button" className="button button-primary find-button" onClick={find} disabled={Boolean(stage)}>
+          {stage && <LoaderCircle size={16} className="spin" />}
+          {stage ? t('Checking…', '確認中…') : t('Check assignments', '配室を確認')}
+        </button>
       </header>
       <div className="sr-only" role="status" aria-live="polite" aria-atomic="true">{announcement}</div>
       <div className="decision-body" aria-busy={Boolean(stage)}>
@@ -315,22 +314,21 @@ export function Decision(props: Props) {
           </Verdict>
         ) : problem ? (
           <>
-            <Verdict tone={problem.code === 'analysis_expired' ? 'review' : 'blocked'} icon={<TriangleAlert size={23} />}
-              label={problem.code === 'analysis_expired' ? t('Analysis expired', '分析の有効期限切れ') : t('Analysis paused', '分析を保留中')}
-              title={problem.code === 'unknown_sample' ? t('This thread needs live analysis', 'ライブ分析が必要です') :
-                problem.code === 'analysis_expired' ? t('Read the messages again', 'メッセージを再分析') : t('Couldn’t complete the analysis', '分析を完了できませんでした')}>
+            <Verdict tone="blocked" icon={<TriangleAlert size={23} />}
+              label={t('Analysis paused', '分析を保留中')} title={t('Couldn’t complete the analysis', '分析を完了できませんでした')}>
               <p>{problemText(problem, language)}</p>
             </Verdict>
             {language === 'en' && problem.fields && <ul className="error-fields">{problem.fields.map((field) => <li key={field.path}>{field.path} · {field.message}</li>)}</ul>}
-            <div className="conflict-actions">
-              {problem.retry && <button type="button" className="button button-quiet" onClick={props.retry}>{t('Retry', '再試行')}</button>}
-              {problem.rehearsal && <button type="button" className="button button-quiet" onClick={props.rehearse}>{t('Use rehearsal data', 'サンプルを使う')}</button>}
-              {problem.live && <button type="button" className="button button-quiet" onClick={props.tryLive}>{t('Use live analysis', 'ライブで分析')}</button>}
-              {problem.reset && <button type="button" className="button button-quiet" onClick={props.restore}>{t('Restore sample', 'サンプルに戻す')}</button>}
-            </div>
+            {problem.retry && <div className="conflict-actions">
+              <button type="button" className="button button-quiet" onClick={find}>{t('Retry', '再試行')}</button>
+            </div>}
           </>
+        ) : appliedChanges !== null ? (
+          <Verdict tone="feasible" icon={<Check size={24} />} label={t('Room board', '客室一覧')} title={t('Plan applied', '配室案を適用しました')}>
+            <p>{appliedMessage}</p>
+          </Verdict>
         ) : result?.status === 'feasible' ? (
-          <Feasible result={result} scenario={scenario} compare={props.compare} toggleCompare={props.toggleCompare} open={open} />
+          <Feasible result={result} scenario={scenario} compare={props.compare} toggleCompare={props.toggleCompare} apply={props.apply} open={open} />
         ) : result?.status === 'blocked' ? (
           <Blocked key={result.revision} result={result} scenario={scenario} open={open} reopen={props.reopen}
             inspectedRoom={props.inspectedRoom} inspectRoom={props.inspectRoom} />

@@ -25,8 +25,7 @@ export const eventLabel: Record<Event['kind'], Bilingual> = {
 
 export const sourceLabel: Record<Source, Bilingual> = {
   live: ['Nebius · live', 'Nebiusで分析'],
-  cached_live: ['Nebius · cached', 'Nebiusの保存済み結果'],
-  rehearsal: ['Rehearsal · sample messages', 'デモ用の分析結果'],
+  sample: ['Test data', 'テストデータ'],
 };
 
 export const caseTitle: Record<string, Bilingual> = {

@@ -26,7 +26,8 @@ def main() -> None:
                    cwd=ROOT, env=env, check=True)
     subprocess.run([sys.executable, "-m", "server.check_graph"], cwd=ROOT, check=True,
                    env=env | {"YAKUSOKU_ENV_FILE": file.name})
-    print("Launch the local graph desk with YAKUSOKU_ENV_FILE=.env.graph make dev.")
+    print("Test the local graph with YAKUSOKU_ENV_FILE=.env.graph make test-graph.")
+    print("To use it in the live desk, copy the NEO4J_ settings from .env.graph into .env alongside the Nebius settings.")
 
 
 if __name__ == "__main__":
