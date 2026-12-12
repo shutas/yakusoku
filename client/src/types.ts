@@ -111,6 +111,7 @@ export interface Analysis {
   conflict: Conflict | null;
   suggestion: Suggestion | null;
   exclusions: Exclusion[];
+  fallback_plan?: Record<string, string | null> | null;
   affected_guests?: AffectedGuest[];
   matching_notice: string | null;
   graph: GraphSnapshot | null;

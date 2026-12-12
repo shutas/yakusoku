@@ -4,7 +4,7 @@ from server.eligibility import local_eligibility
 from server.fixtures import REHEARSAL_EVENTS, SCENARIOS, thread_key
 from server.models import Reservation, validate_events
 from server.reducer import Commitment, reduce_thread
-from server.solver import fallback_impact, reopening_suggestion, solve
+from server.solver import fallback_assignment, reopening_suggestion, solve
 
 
 def case_facts(case):
@@ -58,7 +58,9 @@ def test_too_few_rooms_with_no_hard_constraints():
     result = solve_locally(case, [])
     assert result["checked"] == 0
     assert result["conflict"] == {"guests": ["Aya", "Ben", "Chika"], "rooms": ["102", "202"], "shortfall": 1}
-    assert fallback_impact(case, []) == [{"guest": "Ben", "room": None, "missed_guarantees": []}]
+    assignment, impact = fallback_assignment(case, [])
+    assert assignment == {"Aya": "102", "Ben": None, "Chika": "202"}
+    assert impact == [{"guest": "Ben", "room": None, "missed_guarantees": []}]
 
 
 def test_fallback_keeps_more_guarantees_even_if_it_moves_more_guests():
@@ -71,7 +73,9 @@ def test_fallback_keeps_more_guarantees_even_if_it_moves_more_guests():
         Commitment("Ben", "bathtub", "guaranteed", (2,)),
     ]
     assert solve_locally(case, promises)["status"] == "blocked"
-    assert fallback_impact(case, promises) == [
+    assignment, impact = fallback_assignment(case, promises)
+    assert assignment == {"Aya": "302", "Ben": "102", "Chika": "202"}
+    assert impact == [
         {"guest": "Ben", "room": "102", "missed_guarantees": ["bathtub"]},
     ]
 

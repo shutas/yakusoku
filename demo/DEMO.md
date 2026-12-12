@@ -44,7 +44,7 @@ Choose **Check assignments** in the drawer. The desk closes the drawer and retur
 
 ### 1:32 · Explain the shortfall
 
-Point to **Shortfall of 1**, the qualifying rooms, and **Guests to apologize to**. Select **201** in the room explanation panel when you mention the checked-in guest.
+Point to **Shortfall of 1** and the three assignments under **Best available plan**. Aya’s row highlights her unmet third-floor guarantee. Select room **201** on the room board to open the eligibility details when you mention the checked-in guest.
 
 > Three guests need two qualifying rooms. Room 201 has a bathtub, but someone already checked in. If we offer Aya room 102, Ben and Chika keep their bathtub guarantees with just one move overall. The desk names Aya and the third-floor guarantee we’d need to apologize for.
 

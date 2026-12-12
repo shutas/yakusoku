@@ -55,7 +55,7 @@ def solve(scenario: Scenario, commitments: list[Commitment], eligible: Eligibili
     }
 
 
-def fallback_impact(scenario: Scenario, commitments: list[Commitment]) -> list[dict]:
+def fallback_assignment(scenario: Scenario, commitments: list[Commitment]) -> tuple[dict[str, str | None], list[dict]]:
     original = {guest.guest: guest.assigned_room for guest in scenario.reservations}
     guests = sorted(original)
     available = {room.number: room_features(room) for room in scenario.rooms if room.assignable}
@@ -68,6 +68,7 @@ def fallback_impact(scenario: Scenario, commitments: list[Commitment]) -> list[d
     places: list[str | None] = sorted(available)
     places.extend([None] * max(0, len(guests) - len(places)))
     best_score = None
+    best_assignment = {}
     best_impact = []
     for choice in permutations(places, len(guests)):
         impact = []
@@ -81,7 +82,8 @@ def fallback_impact(scenario: Scenario, commitments: list[Commitment]) -> list[d
         score = (sum(len(item["missed_guarantees"]) for item in impact), len(impact), changes)
         if best_score is None or score < best_score:
             best_score, best_impact = score, impact
-    return best_impact
+            best_assignment = dict(zip(guests, choice, strict=True))
+    return best_assignment, best_impact
 
 
 def inspect_exclusions(scenario: Scenario, commitments: list[Commitment], conflict: dict) -> list[dict]:

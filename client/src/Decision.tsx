@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ArrowRight, Check, CircleHelp, ClipboardCheck, DoorOpen, LoaderCircle, MessageSquareText, ShieldAlert, TriangleAlert } from 'lucide-react';
+import { ArrowRight, Check, ChevronDown, CircleHelp, ClipboardCheck, DoorOpen, LoaderCircle, MessageSquareText, ShieldAlert, TriangleAlert } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { count, featureLabel, ordered } from './copy';
 import { localized, problemText, questionText, useLanguage } from './language';
@@ -14,7 +14,7 @@ interface Props {
   problem: Problem | null;
   stage: Stage | null;
   inspectedRoom: string | null;
-  inspectRoom: (room: string) => void;
+  inspectRoom: (room: string | null) => void;
   find: () => void;
   apply: () => void;
   open: (guest: string) => void;
@@ -39,6 +39,30 @@ function statistics(result: Analysis, language: Language): string {
 
 const featureNeed: Record<Feature, string> = { floor_3: 'the third floor', floor_9: 'the ninth floor', bathtub: 'a bathtub' };
 const guaranteeLabel: Record<Feature, string> = { floor_3: 'third-floor', floor_9: 'ninth-floor', bathtub: 'bathtub' };
+
+function AssignmentRow({ guest, current, destination, reason, issue, open }: {
+  guest: string; current: string | null; destination: string | null; reason: string;
+  issue?: boolean; open: (guest: string) => void;
+}) {
+  const { t, name } = useLanguage();
+  const route = destination === null ? t('No room assigned', '未配室')
+    : current === null ? t('Assign room ' + destination, destination + '号室に配室')
+      : t('Room ' + current + ' to ' + destination, current + '号室から' + destination + '号室へ');
+
+  return (
+    <li className={'plan-row' + (current !== destination ? ' moved' : '') + (issue ? ' assignment-issue' : '')}>
+      <button className="plan-guest" type="button" onClick={() => open(guest)}>
+        <strong>{name(guest)}</strong><span>{reason}</span>
+      </button>
+      <span className="room-route" aria-label={route}>
+        {(current !== null || destination !== null) && (
+          <><span>{current ?? t('Unassigned', '未配室')}</span><ArrowRight size={14} /></>
+        )}
+        <strong>{destination ?? t('No room', '客室なし')}</strong>
+      </span>
+    </li>
+  );
+}
 
 function Feasible({ result, scenario, apply, open }: {
   result: Analysis; scenario: Scenario; apply: () => void; open: (guest: string) => void;
@@ -73,15 +97,7 @@ function Feasible({ result, scenario, apply, open }: {
             : releaseTo ? t('Frees ' + assigned_room + ' for ' + name(releaseTo), name(releaseTo) + '様に' + assigned_room + '号室を確保')
               : t('Uses an available room', '空いている客室を利用');
           return (
-            <li className={'plan-row' + (moved ? ' moved' : '')} key={guest}>
-              <button className="plan-guest" type="button" onClick={() => open(guest)}>
-                <strong>{name(guest)}</strong><span>{reason}</span>
-              </button>
-              <span className="room-route" aria-label={assigned_room === null ? t('Assign room ' + destination, destination + '号室に配室')
-                : t('Room ' + assigned_room + ' to ' + destination, assigned_room + '号室から' + destination + '号室へ')}>
-                <span>{assigned_room ?? t('Unassigned', '未配室')}</span><ArrowRight size={14} /><strong>{destination}</strong>
-              </span>
-            </li>
+            <AssignmentRow key={guest} guest={guest} current={assigned_room} destination={destination} reason={reason} open={open} />
           );
         })}
       </ul>
@@ -122,17 +138,21 @@ function ExclusionDetail({ item, scenario }: { item: Exclusion; scenario: Scenar
 }
 
 function Blocked({ result, scenario, inspectedRoom, inspectRoom, open, reopen }: {
-  result: Analysis; scenario: Scenario; inspectedRoom: string | null; inspectRoom: (room: string) => void;
+  result: Analysis; scenario: Scenario; inspectedRoom: string | null; inspectRoom: (room: string | null) => void;
   open: (guest: string) => void; reopen: (room: string) => void;
 }) {
   const { t, name, list, language } = useLanguage();
   const [showReopen, setShowReopen] = useState(false);
+  const [showDetails, setShowDetails] = useState(false);
+  const detailsOpen = showDetails || inspectedRoom !== null;
   const conflict = result.conflict!;
   const eligible = result.eligible!;
   const selected = result.exclusions.find((item) => item.room === inspectedRoom)
     ?? result.exclusions.find((item) => item.available && !conflict.rooms.includes(item.room))
     ?? result.exclusions[0];
-  const affected = result.affected_guests ?? [];
+  const fallback = result.fallback_plan;
+  const affected = new Map((result.affected_guests ?? []).map((item) => [item.guest, item]));
+  const assignments = ordered(fallback ? scenario.reservations : scenario.reservations.filter(({ guest }) => affected.has(guest)));
   const suggestion = result.suggestion;
   const proof = conflict.rooms.length === 0 && conflict.guests.length === 1
     ? t(name(conflict.guests[0]) + ' has no eligible room.', name(conflict.guests[0]) + '様の条件を満たす客室がありません。')
@@ -142,61 +162,70 @@ function Blocked({ result, scenario, inspectedRoom, inspectRoom, open, reopen }:
   return (
     <>
       <Verdict tone="blocked" icon={<ShieldAlert size={23} />} label={t('Shortfall of ' + conflict.shortfall, conflict.shortfall + '室不足')}
-        title={t('No valid plan', '配室案が見つかりません')}>
+        title={fallback ? t('Best available plan', '現在の最善案') : t('No valid plan', '配室案が見つかりません')}>
         <p>{proof}</p>
       </Verdict>
-      {affected.length > 0 && (
-        <section className="apology-panel" aria-labelledby="apology-heading">
-          <h4 id="apology-heading">{t('Guests to apologize to', 'お詫びが必要な宿泊者')}</h4>
-          <p>{t('If you use the fallback that keeps the most guarantees.', '最も多くの確約を守れる代替案を選んだ場合。')}</p>
-          <ul>
-            {affected.map(({ guest, room, missed_guarantees }) => {
-              const missed = list(missed_guarantees.map((feature) => localized(featureLabel[feature], language)));
-              return (
-                <li key={guest}>
-                  <button type="button" className="apology-guest" onClick={() => open(guest)}>
-                    <span><strong>{name(guest)}</strong>
-                      {missed && <span>{t((missed_guarantees.length === 1 ? 'Unmet guarantee' : 'Unmet guarantees') + ' · ' + missed,
-                        '守れない確約 · ' + missed)}</span>}
-                    </span>
-                    <span>{room === null ? t('No room in this fallback', 'ご案内できる客室なし') : t('Fallback room ' + room, '代替客室 ' + room + '号室')}</span>
-                    <ArrowRight size={14} />
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        </section>
+      {assignments.length > 0 && (
+        <ul className="plan-list fallback-list" aria-label={fallback
+          ? t('Best available assignments', '現在の最善の配室案') : t('Affected guests', '影響を受ける宿泊者')}>
+          {assignments.map(({ guest, assigned_room }) => {
+            const issue = affected.get(guest);
+            const destination = fallback ? fallback[guest] : issue?.room ?? null;
+            const missed = issue?.missed_guarantees ?? [];
+            const guaranteed = result.commitments.filter((item) => item.guest === guest && item.state === 'guaranteed');
+            const missedLabels = list(missed.map((feature) => localized(featureLabel[feature], language)));
+            const reason = missed.length ? t(
+              (missed.length === 1 ? 'Unmet guarantee' : 'Unmet guarantees') + ' · ' + missedLabels, '守れない確約 · ' + missedLabels,
+            ) : destination === null ? t('No room available', 'ご案内できる客室なし')
+              : guaranteed.length ? t(
+                'Keeps the ' + list(guaranteed.map((item) => guaranteeLabel[item.feature])) + (guaranteed.length === 1 ? ' guarantee' : ' guarantees'),
+                list(guaranteed.map((item) => localized(featureLabel[item.feature], language))) + 'の確約を守る',
+              ) : assigned_room === destination ? t('Keeps the current room', '現在の配室のまま')
+                : t('Uses an available room', '空いている客室を利用');
+            return (
+              <AssignmentRow key={guest} guest={guest} current={assigned_room} destination={destination}
+                reason={reason} issue={Boolean(issue)} open={open} />
+            );
+          })}
+        </ul>
       )}
-      <div className="conflict-heading"><h3>{conflict.guests.length === 1 ? t('Why no room qualifies', '条件を満たせない理由')
-        : t('Competing for the same rooms', '同じ客室に希望が集中')}</h3><span>{statistics(result, language)}</span></div>
-      <ul className="conflict-list" aria-label={t('Conflict eligibility', '競合している宿泊者の対象客室')}>
-        {conflict.guests.map((guest) => {
-          const rooms = eligible[guest];
-          const guarantees = result.commitments.filter((item) => item.guest === guest && item.state === 'guaranteed');
-          const labels = list(guarantees.map((item) => localized(featureLabel[item.feature], language)));
-          return (
-            <li key={guest}>
-              <button className="conflict-guest" type="button" onClick={() => open(guest)}>
-                <strong>{name(guest)}</strong>
-                <span>{guarantees.length ? t(labels + ' guaranteed', labels + 'を確約') : t('Any available room', '空室であれば可')}</span>
-                <span className="eligible-rooms">{rooms.length ? rooms.map((room) => <b key={room}>{room}</b>) : <span>{t('No rooms', '対象外')}</span>}</span>
-              </button>
-            </li>
-          );
-        })}
-      </ul>
-      {selected && (
-        <div className="room-reasons">
-          <div className="reason-controls" aria-label={t('Inspect room exclusions', '客室が対象外になる理由')}>
-            {result.exclusions.map(({ room }) => (
-              <button type="button" key={room} className="reason-control" aria-pressed={room === selected.room}
-                aria-label={t('Why room ' + room + '?', room + '号室の条件を確認')} onClick={() => inspectRoom(room)}>{room}</button>
-            ))}
+      <button type="button" className="conflict-heading" aria-expanded={detailsOpen} aria-controls="conflict-details"
+        onClick={() => {
+          if (detailsOpen) inspectRoom(null);
+          setShowDetails(!detailsOpen);
+        }}>
+        <strong>{t('Room eligibility details', '客室の照合詳細')}</strong>
+        <span>{statistics(result, language)} <ChevronDown size={14} /></span>
+      </button>
+      <div id="conflict-details" hidden={!detailsOpen}>
+        <ul className="conflict-list" aria-label={t('Conflict eligibility', '競合している宿泊者の対象客室')}>
+          {conflict.guests.map((guest) => {
+            const rooms = eligible[guest];
+            const guarantees = result.commitments.filter((item) => item.guest === guest && item.state === 'guaranteed');
+            const labels = list(guarantees.map((item) => localized(featureLabel[item.feature], language)));
+            return (
+              <li key={guest}>
+                <button className="conflict-guest" type="button" onClick={() => open(guest)}>
+                  <strong>{name(guest)}</strong>
+                  <span>{guarantees.length ? t(labels + ' guaranteed', labels + 'を確約') : t('Any available room', '空室であれば可')}</span>
+                  <span className="eligible-rooms">{rooms.length ? rooms.map((room) => <b key={room}>{room}</b>) : <span>{t('No rooms', '対象外')}</span>}</span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+        {selected && (
+          <div className="room-reasons">
+            <div className="reason-controls" aria-label={t('Inspect room exclusions', '客室が対象外になる理由')}>
+              {result.exclusions.map(({ room }) => (
+                <button type="button" key={room} className="reason-control" aria-pressed={room === selected.room}
+                  aria-label={t('Why room ' + room + '?', room + '号室の条件を確認')} onClick={() => inspectRoom(room)}>{room}</button>
+              ))}
+            </div>
+            <ExclusionDetail item={selected} scenario={scenario} />
           </div>
-          <ExclusionDetail item={selected} scenario={scenario} />
-        </div>
-      )}
+        )}
+      </div>
       <div className="conflict-actions">
         <button type="button" className="button button-quiet" onClick={() => open(conflict.guests[0])}>
           <MessageSquareText size={16} /> {t('Inspect promises', '確約の根拠を表示')}
@@ -255,7 +284,8 @@ export function Decision(props: Props) {
     ? t('Plan applied. ', '配室案を適用しました。') + appliedMessage : result?.status === 'feasible'
     ? t('Valid room plan. ' + statistics(result, language) + '. ' + count(result.changes!, 'room change') + '.',
       '配室案が見つかりました。変更は' + result.changes + '件です。')
-    : result?.status === 'blocked' ? t('No valid plan. Shortfall of ' + result.conflict?.shortfall + '.', result.conflict?.shortfall + '室不足しています。') + affectedAnnouncement
+    : result?.status === 'blocked' ? t((result.fallback_plan ? 'Best available plan.' : 'No valid plan.') +
+      ' Shortfall of ' + result.conflict?.shortfall + '.', result.conflict?.shortfall + '室不足しています。') + affectedAnnouncement
       : result?.status === 'review' ? result.questions.map((item) => questionText(item, language)).join(' ')
         : t('Ready to check assignments.', '配室確認の準備ができました。');
 

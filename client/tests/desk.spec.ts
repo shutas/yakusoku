@@ -88,16 +88,30 @@ test('room outage, guarantee edit, and verified reopening use the same baseline'
   await expect(drawer.locator('blockquote').last()).toHaveText('We guarantee a room with a bathtub.');
   await expect(drawer.getByText('Not analyzed')).toBeVisible();
   await drawer.getByRole('button', { name: 'Check assignments' }).click();
-  await expect(decision.getByRole('heading', { name: 'No valid plan' })).toBeVisible();
+  await expect(decision.getByRole('heading', { name: 'Best available plan' })).toBeVisible();
   await expect(decision.getByText('Only 2 rooms qualify for these 3 guests.')).toBeVisible();
   await expect(decision.getByText('Shortfall of 1', { exact: true })).toBeVisible();
   await expect(decision.getByRole('list', { name: 'Proposed room assignments' })).toHaveCount(0);
+  const fallback = decision.getByRole('list', { name: 'Best available assignments' });
+  await expect(fallback.getByRole('listitem')).toHaveCount(3);
+  const ayaFallback = fallback.getByRole('button', { name: /^Aya/ });
+  await expect(ayaFallback).toContainText('Unmet guarantee · Third floor');
+  for (const route of ['Room 301 to 102', 'Room 302 to 302', 'Room 202 to 202']) {
+    await expect(fallback.locator('[aria-label="' + route + '"]')).toBeVisible();
+  }
+  for (const guest of ['Ben', 'Chika']) {
+    await expect(fallback.getByRole('button', { name: guest + ' Keeps the bathtub guarantee' })).toBeVisible();
+  }
+  await expect(decision.getByRole('button', { name: 'Apply plan' })).toHaveCount(0);
+  const details = decision.getByRole('button', { name: /Room eligibility details/ });
+  await expect(details).toHaveAttribute('aria-expanded', 'false');
+  await board.getByRole('button', { name: 'Inspect room 201' }).click();
+  await expect(details).toHaveAttribute('aria-expanded', 'true');
+  await expect(decision.getByText(/Bathtub · Occupied/)).toBeVisible();
+  await decision.getByRole('button', { name: 'Why room 102?' }).click();
   await expect(decision.getByText('Aya needs the third floor. Ben and Chika need a bathtub.')).toBeVisible();
-  const apologies = decision.getByRole('region', { name: 'Guests to apologize to' });
-  const ayaApology = apologies.getByRole('button', { name: /^Aya/ });
-  await expect(apologies.getByRole('button')).toHaveCount(1);
-  await expect(ayaApology).toContainText('Unmet guarantee · Third floor');
-  await expect(ayaApology).toContainText('Fallback room 102');
+  await details.click();
+  await expect(details).toHaveAttribute('aria-expanded', 'false');
   await expect(decision.getByRole('status')).toContainText('The fallback calls for an apology to Aya.');
   await expect(switch301).not.toBeChecked();
   if (process.env.YAKUSOKU_EXPECT_NEO4J === '1') {
@@ -105,7 +119,7 @@ test('room outage, guarantee edit, and verified reopening use the same baseline'
   }
   await screenshot(page, 'b-conflict');
 
-  await ayaApology.click();
+  await ayaFallback.click();
   await expect(drawer.locator('.promise-line blockquote')).toHaveText('We guarantee a room on the third floor.');
   await drawer.getByRole('button', { name: 'Chika', exact: true }).click();
   await expect(drawer.locator('.promise-line blockquote')).toHaveText('We guarantee a room with a bathtub.');
@@ -119,7 +133,7 @@ test('room outage, guarantee edit, and verified reopening use the same baseline'
   await expect(decision.getByRole('heading', { name: 'Valid room plan' })).toBeVisible();
   const reopenMs = Date.now() - start;
   await expect(decision.getByText('2 of 24 assignments keep every guarantee.')).toBeVisible();
-  await expect(apologies).toHaveCount(0);
+  await expect(fallback).toHaveCount(0);
   await expect(decision.getByText('Room changes', { exact: true }).locator('..')).toHaveText('0Room changes');
   await expect(decision.getByRole('button', { name: 'Apply plan' })).toHaveCount(0);
   await expect(decision.locator('.plan-actions')).toHaveCount(0);

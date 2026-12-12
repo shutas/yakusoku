@@ -31,7 +31,7 @@ Case 06 asked “Did the hotel confirm the bathtub or breakfast?” and skipped 
 
 Chromium loaded the bundled Inter font and verified the doorway-and-check logo in the header and browser tab. The menu switched the correspondence between English and Japanese, and editing an original message kept the interface in the selected language. **View graph** showed the six-room inventory before analysis and rendered **20 nodes and 25 relationships** from Neo4j after the live room check. A regression check also exercised an older API response without a graph. Both views showed 101 and 201 as occupied.
 
-The gray occupied cards showed dark navy lettering with a contrast ratio of **6.74:1** for the **Occupied** label. After Chika’s guarantee, **Guests to apologize to** named Aya and identified her third-floor guarantee as unmet if offered room 102. Selecting Aya opened the hotel’s reply. The browser check covered the apology panel in both languages, including at 360 px.
+The gray occupied cards showed dark navy lettering with a contrast ratio of **6.74:1** for the **Occupied** label. After Chika’s guarantee, **Best available plan** listed Aya in 102, Ben in 302, and Chika in 202. Aya’s row flagged her unmet third-floor guarantee. Selecting Aya opened the hotel’s reply, and selecting an excluded room opened its eligibility details.
 
 ## Timed live judging rehearsal
 
@@ -40,8 +40,8 @@ The initial spoken rehearsal took **2:23.8** at 1366 × 768 using narration at 1
 | Live decision | Click to verdict | Observed result |
 | --- | ---: | --- |
 | Recover from the 301 outage | 2.09 s | One of six assignments works. Two guarantees kept, three room moves, and Chika’s tub preference unmet. |
-| Edit Chika’s reply to guarantee the tub | 1.08 s | Zero of six assignments work. Under the fallback, Aya’s floor guarantee would be missed. |
-| Reopen 301 | 1.12 s | A fresh live check finds two of 24 assignments work. All three guarantees are kept with zero moves, and the apology panel clears. |
+| Edit Chika’s reply to guarantee the tub | 1.08 s | Zero of six assignments keep every guarantee. The best available plan names Aya and her unmet floor guarantee. |
+| Reopen 301 | 1.12 s | A fresh live check finds two of 24 assignments keep every guarantee. The desk shows a valid plan with zero moves. |
 
 **Check assignments** was visible above the fold on the projector and inside the evidence drawer. After resetting the outage, **Apply plan** updated all three room dropdowns in one click. A manual move then cleared the previous room and flagged the displaced arrival. [Updated run of show](DEMO.md)
 

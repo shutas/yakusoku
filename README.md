@@ -43,7 +43,7 @@ flowchart LR
     Solver --> Preview["Review and apply a valid plan or inspect the shortfall"]
 ```
 
-The reducer distinguishes requests, conditions, guarantees, release requests, acknowledgements, and ambiguity. The solver ranks valid assignments by fewest changes, then fewest missed preferences, then room numbers in guest-name order. If none work, it shows the room shortfall and who needs an apology under a fallback. The fallback accommodates as many arrivals as possible and keeps the most guarantees. It breaks ties by fewer affected guests, fewer changes, and room order.
+The reducer distinguishes requests, conditions, guarantees, release requests, acknowledgements, and ambiguity. The solver ranks valid assignments by fewest changes, then fewest missed preferences, then room numbers in guest-name order. If no assignment keeps every guarantee, the desk shows the best available plan for every arrival and flags missed guarantees beside the guest’s name. The fallback accommodates as many arrivals as possible and keeps the most guarantees. It breaks ties by fewer affected guests, fewer changes, and room order.
 
 Neo4j relates guests, tentative rooms, requirements, room features, and evidence indexes for a single run. A Cypher query returns eligible rooms, supporting message indexes, and a snapshot of the run’s nodes and relationships. The server checks eligibility against local rules and rolls back the graph transaction after materializing the result. Choose **View graph** to explore the current room board and open a guest’s chat. A Neo4j-backed room check updates the graph with a recorded snapshot. Checks without a snapshot keep the labeled local graph available.
 
