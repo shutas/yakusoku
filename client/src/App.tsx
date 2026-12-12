@@ -67,30 +67,24 @@ function Desk({ onLanguageChange }: { onLanguageChange: (language: Language) => 
   const { scenario, analysis, cases, stage, evidence } = desk;
   const [openGuest, setOpenGuest] = useState<string | null>(null);
   const [showGraph, setShowGraph] = useState(false);
-  const [compare, setCompare] = useState(false);
   const [inspected, setInspected] = useState<string | null>(null);
-
-  function clearView() {
-    setCompare(false);
-    setInspected(null);
-  }
 
   function pick(id: string) {
     setOpenGuest(null);
     setShowGraph(false);
-    clearView();
+    setInspected(null);
     desk.loadCase(id);
   }
 
   function find() {
     setOpenGuest(null);
     setShowGraph(false);
-    clearView();
+    setInspected(null);
     desk.analyze();
   }
 
   function toggleRoom(room: string) {
-    clearView();
+    setInspected(null);
     desk.toggleRoom(room);
   }
 
@@ -149,13 +143,12 @@ function Desk({ onLanguageChange }: { onLanguageChange: (language: Language) => 
 
         {scenario ? (
           <div className="desk-grid">
-            <RoomBoard scenario={scenario} decision={analysis} compare={compare} inspectedRoom={inspected}
+            <RoomBoard scenario={scenario} decision={analysis} inspectedRoom={inspected}
               toggleRoom={toggleRoom} inspectRoom={setInspected}
-              assignGuest={(room, guest) => { clearView(); desk.assignGuest(room, guest); }} />
+              assignGuest={(room, guest) => { setInspected(null); desk.assignGuest(room, guest); }} />
             <Decision scenario={scenario} result={analysis} appliedChanges={desk.appliedChanges} problem={desk.problem} stage={stage}
-              compare={compare} toggleCompare={() => setCompare((value) => !value)}
               inspectedRoom={inspected} inspectRoom={setInspected}
-              find={find} apply={() => { clearView(); desk.applyPlan(); }}
+              find={find} apply={() => { setInspected(null); desk.applyPlan(); }}
               open={setOpenGuest} reopen={toggleRoom} />
             <Guests scenario={scenario} evidence={evidence} conflict={conflict} open={setOpenGuest} />
           </div>
@@ -170,12 +163,12 @@ function Desk({ onLanguageChange }: { onLanguageChange: (language: Language) => 
       </main>
       {showGraph && scenario && <GraphDialog key={scenario.case_id} scenario={scenario} analysis={analysis}
         busy={Boolean(stage)} problem={desk.problem} close={() => setShowGraph(false)}
-        analyze={() => { clearView(); desk.analyze(); }} openEvidence={(name) => { setShowGraph(false); setOpenGuest(name); }} />}
+        analyze={() => { setInspected(null); desk.analyze(); }} openEvidence={(name) => { setShowGraph(false); setOpenGuest(name); }} />}
       {guest && scenario && (
         <EvidenceDrawer guest={guest} guests={scenario.reservations} evidence={evidence.get(guest.guest)}
           questions={analysis?.questions.filter((item) => item.guest === guest.guest) ?? []}
           conflict={conflict} open={setOpenGuest} close={() => setOpenGuest(null)} busy={Boolean(stage)}
-          edit={(name, index, text) => { clearView(); desk.editMessage(name, index, text); }}
+          edit={(name, index, text) => { setInspected(null); desk.editMessage(name, index, text); }}
           analyze={find} />
       )}
     </>

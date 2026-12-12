@@ -7,7 +7,6 @@ import type { Analysis, Room, Scenario } from './types';
 interface Props {
   scenario: Scenario;
   decision: Analysis | null;
-  compare: boolean;
   inspectedRoom: string | null;
   toggleRoom: (room: string) => void;
   assignGuest: (room: string, guest: string | null) => void;
@@ -23,7 +22,7 @@ export function isAssignable(room: Room) {
   return room.available && !room.occupied;
 }
 
-export function RoomBoard({ scenario, decision, compare, inspectedRoom, toggleRoom, assignGuest, inspectRoom }: Props) {
+export function RoomBoard({ scenario, decision, inspectedRoom, toggleRoom, assignGuest, inspectRoom }: Props) {
   const { t, name, language } = useLanguage();
   const floors = [...new Set(scenario.rooms.map((room) => room.floor))].sort((a, b) => b - a);
   const available = scenario.rooms.filter(isAssignable).length;
@@ -34,7 +33,6 @@ export function RoomBoard({ scenario, decision, compare, inspectedRoom, toggleRo
   for (const { guest, assigned_room } of guests) {
     if (assigned_room !== null) occupants.set(assigned_room, guest);
   }
-  const proposed = compare && decision?.plan ? new Map(Object.entries(decision.plan).map(([guest, room]) => [room, guest])) : null;
   const conflict = decision?.conflict;
 
   return (
@@ -44,7 +42,7 @@ export function RoomBoard({ scenario, decision, compare, inspectedRoom, toggleRo
           <span className="panel-icon"><LayoutGrid size={19} /></span>
           <div>
             <h2 id="rooms-heading">{t('Room board', '客室一覧')}</h2>
-            <p>{proposed ? t('Current and proposed assignments', '現在の配室と提案の比較') : t('Current assignments', '現在の配室')}</p>
+            <p>{t('Current assignments', '現在の配室')}</p>
           </div>
         </div>
         <div className="board-counts">
@@ -62,7 +60,6 @@ export function RoomBoard({ scenario, decision, compare, inspectedRoom, toggleRo
               {scenario.rooms.filter((room) => room.floor === floor)
                 .sort((left, right) => left.number.localeCompare(right.number, 'en')).map((room) => {
                 const guest = occupants.get(room.number);
-                const nextGuest = proposed?.get(room.number);
                 const BathIcon = room.bathroom === 'bathtub' ? Bath : ShowerHead;
                 const qualifies = conflict?.rooms.includes(room.number);
                 const canInspect = decision?.exclusions.some((item) => item.room === room.number);
@@ -110,7 +107,6 @@ export function RoomBoard({ scenario, decision, compare, inspectedRoom, toggleRo
                       )}
                       {qualifies && <span className="room-qualifies">{t('In conflict', '希望が競合')}</span>}
                     </div>
-                    {proposed && !room.occupied && <div className="room-proposal">{t('Proposed', '提案')} <b>{nextGuest ? name(nextGuest) : t('Empty', '空室')}</b></div>}
                   </article>
                 );
               })}

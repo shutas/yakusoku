@@ -171,7 +171,6 @@ h1 { font: 710 clamp(32px, 4.1vw, 51px)/1.08 var(--typeface); letter-spacing: -.
 .room-guest-control select:disabled { cursor: default; color: var(--muted); }
 .room-guest-control > svg { right: 6px; }
 .room-qualifies { margin-left: auto; font-size: 10px; color: #784a28; font-weight: 700; }
-.room-proposal { font-size: 11.5px; color: #356299; padding-top: 3px; overflow-wrap: anywhere; }
 
 .guest-count { white-space: nowrap; font-weight: 710; color: var(--muted); font-size: 11.5px; }
 .guest-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 9px 12px 12px; }
@@ -261,8 +260,7 @@ h1 { font: 710 clamp(32px, 4.1vw, 51px)/1.08 var(--typeface); letter-spacing: -.
 }
 .preference-note:hover { background: #f8edd6; }
 .preference-note > svg:last-child { margin-left: auto; }
-.plan-actions { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 5px 10px; margin-top: 9px; }
-.compare-button[aria-pressed="true"] { text-decoration: underline; text-underline-offset: 3px; }
+.plan-actions { display: flex; justify-content: flex-end; margin-top: 9px; }
 
 .apology-panel {
   margin-top: 8px; padding: 7px 9px 5px; border: 1px solid #ecd7cd; border-radius: 8px;

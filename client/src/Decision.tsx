@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ArrowRight, Check, CircleHelp, ClipboardCheck, DoorOpen, GitCompareArrows, LoaderCircle, MessageSquareText, ShieldAlert, TriangleAlert } from 'lucide-react';
+import { ArrowRight, Check, CircleHelp, ClipboardCheck, DoorOpen, LoaderCircle, MessageSquareText, ShieldAlert, TriangleAlert } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { count, featureLabel, ordered } from './copy';
 import { localized, problemText, questionText, useLanguage } from './language';
@@ -13,10 +13,8 @@ interface Props {
   appliedChanges: number | null;
   problem: Problem | null;
   stage: Stage | null;
-  compare: boolean;
   inspectedRoom: string | null;
   inspectRoom: (room: string) => void;
-  toggleCompare: () => void;
   find: () => void;
   apply: () => void;
   open: (guest: string) => void;
@@ -42,8 +40,8 @@ function statistics(result: Analysis, language: Language): string {
 const featureNeed: Record<Feature, string> = { floor_3: 'the third floor', floor_9: 'the ninth floor', bathtub: 'a bathtub' };
 const guaranteeLabel: Record<Feature, string> = { floor_3: 'third-floor', floor_9: 'ninth-floor', bathtub: 'bathtub' };
 
-function Feasible({ result, scenario, compare, toggleCompare, apply, open }: {
-  result: Analysis; scenario: Scenario; compare: boolean; toggleCompare: () => void; apply: () => void; open: (guest: string) => void;
+function Feasible({ result, scenario, apply, open }: {
+  result: Analysis; scenario: Scenario; apply: () => void; open: (guest: string) => void;
 }) {
   const { t, name, list, language } = useLanguage();
   const plan = result.plan!;
@@ -93,16 +91,13 @@ function Feasible({ result, scenario, compare, toggleCompare, apply, open }: {
             name(guest) + '様の「' + featureLabel[feature][1] + '」の希望を満たせません。')}</span><ArrowRight size={15} />
         </button>
       ))}
-      <div className="plan-actions">
-        <button type="button" className="text-button compare-button" aria-pressed={compare} onClick={toggleCompare}>
-          <GitCompareArrows size={17} /> {t('Preview on board', '客室一覧で確認')}
-        </button>
-        {changes > 0 && (
+      {changes > 0 && (
+        <div className="plan-actions">
           <button type="button" className="button button-primary" onClick={apply}>
             <Check size={17} /> {t('Apply plan', '配室案を適用')}
           </button>
-        )}
-      </div>
+        </div>
+      )}
     </>
   );
 }
@@ -299,7 +294,7 @@ export function Decision(props: Props) {
             <p>{appliedMessage}</p>
           </Verdict>
         ) : result?.status === 'feasible' ? (
-          <Feasible result={result} scenario={scenario} compare={props.compare} toggleCompare={props.toggleCompare} apply={props.apply} open={open} />
+          <Feasible result={result} scenario={scenario} apply={props.apply} open={open} />
         ) : result?.status === 'blocked' ? (
           <Blocked key={result.revision} result={result} scenario={scenario} open={open} reopen={props.reopen}
             inspectedRoom={props.inspectedRoom} inspectRoom={props.inspectRoom} />

@@ -78,8 +78,9 @@ test('room outage, guarantee edit, and verified reopening use the same baseline'
   await expect(drawer.locator('.promise-line blockquote')).toHaveText('We guarantee a room on the third floor.');
   await page.keyboard.press('Escape');
   await expect(drawer).toHaveCount(0);
-  await decision.getByRole('button', { name: 'Preview on board' }).click();
-  await expect(page.getByRole('article', { name: 'Room 302' }).getByText('Proposed Aya')).toBeVisible();
+  await expect(decision.getByRole('button', { name: 'Preview on board' })).toHaveCount(0);
+  await expect(decision.getByRole('button', { name: 'Apply plan' })).toBeVisible();
+  await expect(page.getByRole('combobox', { name: 'Assigned guest for room 302' })).toHaveValue('Ben');
 
   await decision.getByRole('button', { name: /Chika’s bathtub preference is unmet/ }).click();
   await expect(drawer.getByText('We have noted your preference. It depends on availability that day.')).toBeVisible();
@@ -121,6 +122,7 @@ test('room outage, guarantee edit, and verified reopening use the same baseline'
   await expect(apologies).toHaveCount(0);
   await expect(decision.getByText('Room changes', { exact: true }).locator('..')).toHaveText('0Room changes');
   await expect(decision.getByRole('button', { name: 'Apply plan' })).toHaveCount(0);
+  await expect(decision.locator('.plan-actions')).toHaveCount(0);
   await expect(decision.getByText('Guarantees kept', { exact: true }).locator('..')).toHaveText('3Guarantees kept');
   for (const route of ['Room 301 to 301', 'Room 302 to 302', 'Room 202 to 202']) {
     await expect(decision.locator('[aria-label="' + route + '"]')).toBeVisible();
